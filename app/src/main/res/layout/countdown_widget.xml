@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="12dp"
+    android:background="@drawable/widget_background">
+    <TextView android:id="@+id/countdown_title" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/countdown_title"
+        android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold"
+        android:gravity="center" android:paddingBottom="10dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center" android:weightSum="4">
+        <include layout="@layout/countdown_tile_days"/>
+        <include layout="@layout/countdown_tile_hours"/>
+        <include layout="@layout/countdown_tile_minutes"/>
+        <include layout="@layout/countdown_tile_seconds"/>
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/end_date" android:textColor="#E7DFFF" android:textSize="10sp"
+        android:gravity="center" android:paddingTop="9dp"/>
+</LinearLayout>
