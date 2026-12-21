@@ -300,23 +300,32 @@ class MainActivity : Activity() {
     private fun chooseDurationOrEnd() {
         val item = current() ?: return
         val options = arrayOf("7 أيام", "15 يوماً", "30 يوماً", "60 يوماً", "90 يوماً", "100 يوم", "180 يوماً", "سنة كاملة", "مدة مخصصة بالأيام", "تحديد تاريخ النهاية يدوياً")
-        val days = longArrayOf(7, 15, 30, 60, 90, 100, 180, 365)
+        val presetDays = longArrayOf(7, 15, 30, 60, 90, 100, 180)
         AlertDialog.Builder(this).setTitle("المدة أو النهاية")
             .setItems(options) { _, which ->
-                if (which < days.size) {
-                    item.end = item.start + TimeUnit.DAYS.toMillis(days[which])
-                    save(); render()
-                } else if (which == 8) {
-                    val input = EditText(this).apply { hint = "عدد الأيام"; inputType = 2 }
-                    AlertDialog.Builder(this).setTitle("مدة مخصصة").setView(input)
-                        .setPositiveButton("تطبيق") { _, _ ->
-                            val d = input.text.toString().toLongOrNull()
-                            if (d != null && d > 0) { item.end = item.start + TimeUnit.DAYS.toMillis(d); save(); render() }
-                        }.setNegativeButton("إلغاء", null).show()
-                } else chooseDateTime(item, false)
-            }.setNegativeButton("إلغاء", null).show()
+                when (which) {
+                    in 0..6 -> { item.end = addCalendarDays(item.start, presetDays[which]); save(); render() }
+                    7 -> {
+                        item.end = Calendar.getInstance().apply { timeInMillis = item.start; add(Calendar.YEAR, 1) }.timeInMillis
+                        save(); render()
+                    }
+                    8 -> {
+                        val input = EditText(this).apply { hint = "عدد الأيام"; inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+                        AlertDialog.Builder(this).setTitle("مدة مخصصة بالأيام").setView(input)
+                            .setPositiveButton("تطبيق") { _, _ ->
+                                val d = input.text.toString().toLongOrNull()
+                                if (d != null && d in 1..100000) { item.end = addCalendarDays(item.start, d); save(); render() }
+                                else Toast.makeText(this, "أدخل مدة صحيحة بين يوم و100000 يوم", Toast.LENGTH_LONG).show()
+                            }.setNegativeButton("إلغاء", null).show()
+                    }
+                    9 -> chooseDateTime(item, false)
+                }
+            }.setNegativeButton("إغلاق", null).show()
     }
 
+    private fun addCalendarDays(start: Long, days: Long): Long {
+        return Calendar.getInstance().apply { timeInMillis = start; add(Calendar.DAY_OF_YEAR, days.toInt()) }.timeInMillis
+    }
     private fun chooseStart() {
         val item = current() ?: return
         chooseDateTime(item, true)
