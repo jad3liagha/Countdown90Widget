@@ -32,6 +32,22 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         if (ids.isNotEmpty()) scheduleNext(context)
     }
 
+    override fun onDisabled(context: Context) {
+        val intent = Intent(context, CountdownWidgetProvider::class.java).apply {
+            action = ACTION_UPDATE
+        }
+        val pending = PendingIntent.getBroadcast(
+            context, 90, intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pending != null) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarm.cancel(pending)
+            pending.cancel()
+        }
+        super.onDisabled(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
