@@ -455,6 +455,31 @@ class MainActivity : Activity() {
                     save()
                     render()
                 }
+                setOnLongClickListener {
+                    selectedId = item.id
+                    save()
+                    val actions = arrayOf(
+                        "تعديل الاسم",
+                        "تغيير المدة أو النهاية",
+                        "تغيير تاريخ البداية",
+                        "إعادة ضبط البداية إلى الآن",
+                        "حذف هذا العداد"
+                    )
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle(item.name)
+                        .setItems(actions) { _, choice ->
+                            when (choice) {
+                                0 -> renameCounter()
+                                1 -> chooseDurationOrEnd()
+                                2 -> chooseStart()
+                                3 -> resetStartToNow()
+                                4 -> deleteCounter()
+                            }
+                        }
+                        .setNegativeButton("إغلاق", null)
+                        .show()
+                    true
+                }
             }
 
             val top = LinearLayout(this).apply {
