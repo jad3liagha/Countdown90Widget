@@ -1,6 +1,10 @@
 package com.goodtech.countdown90
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -10,41 +14,65 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.TimeUnit
+
+data class CountdownItem(val id: String, var name: String, var start: Long, var end: Long)
 
 class MainActivity : Activity() {
     companion object {
-        private const val END_TIME = 1805436000000L
-        private const val PURPLE = 0xFF5B35A8.toInt()
-        private const val TILE = 0xFF7652C5.toInt()
+        const val PREFS = "countdowns_store"
+        const val KEY_ITEMS = "items"
+        const val KEY_SELECTED = "selected"
+        private const val GREEN = 0xFF123D32.toInt()
+        private const val EMERALD = 0xFF176B55.toInt()
+        private const val GOLD = 0xFFC6A45A.toInt()
+        private const val IVORY = 0xFFF6F3E9.toInt()
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private lateinit var daysValue: TextView
-    private lateinit var hoursValue: TextView
-    private lateinit var minutesValue: TextView
-    private lateinit var secondsValue: TextView
+    private var items = mutableListOf<CountdownItem>()
+    private var selectedId = ""
+    private lateinit var root: LinearLayout
+    private lateinit var title: TextView
+    private lateinit var dateLine: TextView
+    private lateinit var values: TextView
+    private lateinit var progress: ProgressBar
+    private lateinit var progressText: TextView
     private lateinit var status: TextView
 
     private val ticker = object : Runnable {
         override fun run() {
-            renderCountdown()
+            render()
             handler.postDelayed(this, 1000L)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = PURPLE
-        window.navigationBarColor = PURPLE
+        window.statusBarColor = GREEN
+        window.navigationBarColor = GREEN
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        load()
+        if (items.isEmpty()) {
+            val now = System.currentTimeMillis()
+            items.add(CountdownItem(UUID.randomUUID().toString(), "عداد 90 يوماً", now, now + 90L * 24 * 60 * 60 * 1000))
+            selectedId = items.first().id
+            save()
+        }
         setContentView(buildScreen())
-        renderCountdown()
+        render()
     }
 
     override fun onResume() {
@@ -58,138 +86,240 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    private fun load() {
+        val p = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        selectedId = p.getString(KEY_SELECTED, "") ?: ""
+        val array = try { JSONArray(p.getString(KEY_ITEMS, "[]")) } catch (_: Exception) { JSONArray() }
+        for (i in 0 until array.length()) {
+            val o = array.optJSONObject(i) ?: continue
+            items.add(CountdownItem(o.optString("id"), o.optString("name", "عداد جديد"),
+                o.optLong("start"), o.optLong("end")))
+        }
+        if (items.none { it.id == selectedId }) selectedId = items.firstOrNull()?.id ?: ""
+    }
+
+    private fun save() {
+        val array = JSONArray()
+        items.forEach { item ->
+            array.put(JSONObject().put("id", item.id).put("name", item.name)
+                .put("start", item.start).put("end", item.end))
+        }
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_ITEMS, array.toString()).putString(KEY_SELECTED, selectedId).apply()
+        CountdownWidgetProvider.refresh(this)
+    }
+
+    private fun current(): CountdownItem? = items.firstOrNull { it.id == selectedId }
+
     private fun buildScreen(): View {
-        val root = LinearLayout(this).apply {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(20), dp(28), dp(20), dp(24))
-            setBackgroundColor(0xFFF4F0FB.toInt())
+            setBackgroundColor(IVORY)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-
-        val title = TextView(this).apply {
-            text = "تحدّي 90 يوماً"
-            textSize = 25f
-            setTextColor(PURPLE)
+        val brand = TextView(this).apply {
+            text = "COUNTDOWN"
+            textSize = 12f
+            letterSpacing = 0.22f
+            setTextColor(GOLD)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        root.addView(brand, matchWrap())
+        title = TextView(this).apply {
+            textSize = 26f
+            setTextColor(GREEN)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8))
         }
         root.addView(title, matchWrap())
-
-        val subtitle = TextView(this).apply {
-            text = "الوقت المتبقي حتى نهاية التحدّي"
-            textSize = 15f
-            setTextColor(0xFF655A73.toInt())
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(26))
-        }
-        root.addView(subtitle, matchWrap())
-
-        val tiles = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-        }
-        daysValue = addTile(tiles, "يوم", "0")
-        hoursValue = addTile(tiles, "ساعة", "00")
-        minutesValue = addTile(tiles, "دقيقة", "00")
-        secondsValue = addTile(tiles, "ثانية", "00")
-        root.addView(tiles, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(112)
-        ))
-
-        status = TextView(this).apply {
+        dateLine = TextView(this).apply {
             textSize = 13f
-            setTextColor(0xFF655A73.toInt())
+            setTextColor(0xFF68766F.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, dp(24), 0, dp(8))
+        }
+        root.addView(dateLine, matchWrap())
+        values = TextView(this).apply {
+            textSize = 27f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = rounded(GREEN, 22)
+            setPadding(dp(8), dp(28), dp(8), dp(28))
+            letterSpacing = 0.02f
+        }
+        val vp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(116))
+        vp.setMargins(0, dp(26), 0, dp(18))
+        root.addView(values, vp)
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progressTintList = android.content.res.ColorStateList.valueOf(EMERALD)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFFDCD8CC.toInt())
+        }
+        root.addView(progress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)))
+        progressText = TextView(this).apply {
+            textSize = 13f
+            setTextColor(GREEN)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(18))
+        }
+        root.addView(progressText, matchWrap())
+        status = TextView(this).apply {
+            textSize = 12f
+            setTextColor(0xFF68766F.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(18))
         }
         root.addView(status, matchWrap())
 
-        val date = TextView(this).apply {
-            text = "موعد النهاية: 19 آذار 2027 — الساعة 09:00 صباحاً"
-            textSize = 13f
-            setTextColor(PURPLE)
+        addButton(root, "اختيار عداد", GREEN) { chooseCounter() }
+        addButton(root, "إنشاء عداد جديد", EMERALD) { createCounter() }
+        addButton(root, "تغيير المدة أو تاريخ النهاية", GREEN) { chooseDurationOrEnd() }
+        addButton(root, "تعديل الاسم", GREEN) { renameCounter() }
+        addButton(root, "تحديد تاريخ ووقت البداية", GREEN) { chooseStart() }
+        addButton(root, "حذف العداد الحالي", 0xFF8A453C.toInt()) { deleteCounter() }
+        val widgetHint = TextView(this).apply {
+            text = "لإضافة الويدجيت: اضغط مطولاً على الشاشة الرئيسية ثم «الأدوات» واختر Countdown."
+            textSize = 12f
+            setTextColor(0xFF68766F.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, dp(28))
+            setPadding(dp(6), dp(20), dp(6), 0)
         }
-        root.addView(date, matchWrap())
-
-        val refresh = Button(this).apply {
-            text = "تحديث الويدجيت"
-            setTextColor(Color.WHITE)
-            background = rounded(PURPLE, 18)
-            setOnClickListener {
-                CountdownWidgetProvider.refresh(this@MainActivity)
-                status.text = "تم إرسال تحديث للويدجيت"
-            }
-        }
-        root.addView(refresh, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
-        ))
-
-        val hint = TextView(this).apply {
-            text = "لإظهار العدّاد على الشاشة الرئيسية: اضغط مطولاً على مساحة فارغة، ثم اختر «الأدوات» وابحث عن «عداد 90 يوماً» وأضفه."
-            textSize = 13f
-            setTextColor(0xFF655A73.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(22), dp(8), 0)
-        }
-        root.addView(hint, matchWrap())
+        root.addView(widgetHint, matchWrap())
         return root
     }
 
-    private fun addTile(parent: LinearLayout, label: String, initial: String): TextView {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = rounded(TILE, 14)
-            setPadding(dp(4), dp(8), dp(4), dp(8))
-        }
-        val value = TextView(this).apply {
-            text = initial
-            textSize = 25f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-        }
-        val caption = TextView(this).apply {
+    private fun addButton(parent: LinearLayout, label: String, color: Int, action: () -> Unit) {
+        val button = Button(this).apply {
             text = label
-            textSize = 11f
-            setTextColor(0xFFEDE5FF.toInt())
-            gravity = Gravity.CENTER
-            setPadding(0, dp(7), 0, 0)
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            background = rounded(color, 14)
+            setOnClickListener { action() }
         }
-        box.addView(value, matchWrap())
-        box.addView(caption, matchWrap())
-        val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-        params.setMargins(dp(3), 0, dp(3), 0)
-        parent.addView(box, params)
-        return value
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48))
+        lp.setMargins(0, dp(4), 0, dp(4))
+        parent.addView(button, lp)
     }
 
-    private fun renderCountdown() {
-        val remaining = (END_TIME - System.currentTimeMillis()).coerceAtLeast(0L)
+    private fun render() {
+        val item = current() ?: return
+        val now = System.currentTimeMillis()
+        val total = (item.end - item.start).coerceAtLeast(1L)
+        val remaining = (item.end - now).coerceAtLeast(0L)
+        val elapsed = (now - item.start).coerceIn(0L, total)
+        val pct = (elapsed.toDouble() / total * 100.0).coerceIn(0.0, 100.0)
         val days = TimeUnit.MILLISECONDS.toDays(remaining)
         val hours = TimeUnit.MILLISECONDS.toHours(remaining) % 24
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(remaining) % 60
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(remaining) % 60
-        daysValue.text = days.toString()
-        hoursValue.text = String.format(Locale.US, "%02d", hours)
-        minutesValue.text = String.format(Locale.US, "%02d", minutes)
-        secondsValue.text = String.format(Locale.US, "%02d", seconds)
-        status.text = if (remaining > 0) "العدّاد يعمل ويتحدّث كل ثانية" else "انتهى التحدّي"
+        val mins = TimeUnit.MILLISECONDS.toMinutes(remaining) % 60
+        val secs = TimeUnit.MILLISECONDS.toSeconds(remaining) % 60
+        title.text = item.name
+        values.text = String.format(Locale.US, "%d\n%02d : %02d : %02d", days, hours, mins, secs)
+        val fmt = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault())
+        dateLine.text = "البداية: ${fmt.format(Date(item.start))}\nالنهاية: ${fmt.format(Date(item.end))}"
+        progress.progress = (pct * 10).toInt()
+        progressText.text = "نسبة الإنجاز  ${String.format(Locale.getDefault(), "%.1f", pct)}%"
+        status.text = if (now < item.start) "لم يبدأ العد بعد" else if (remaining > 0) "العداد نشط • الوقت محسوب من ساعة الهاتف" else "اكتمل العد التنازلي"
+    }
+
+    private fun chooseCounter() {
+        if (items.isEmpty()) return
+        AlertDialog.Builder(this).setTitle("عداداتي")
+            .setItems(items.map { it.name }.toTypedArray()) { _, which ->
+                selectedId = items[which].id
+                save()
+                render()
+            }.setNegativeButton("إغلاق", null).show()
+    }
+
+    private fun createCounter() {
+        val edit = EditText(this).apply { hint = "اسم العداد" }
+        AlertDialog.Builder(this).setTitle("عداد جديد").setView(edit)
+            .setPositiveButton("إنشاء") { _, _ ->
+                val now = System.currentTimeMillis()
+                val name = edit.text.toString().trim().ifBlank { "عداد جديد" }
+                val item = CountdownItem(UUID.randomUUID().toString(), name, now, now + 90L * 86400000L)
+                items.add(item)
+                selectedId = item.id
+                save()
+                render()
+                chooseDurationOrEnd()
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun renameCounter() {
+        val item = current() ?: return
+        val edit = EditText(this).apply { setText(item.name); selectAll() }
+        AlertDialog.Builder(this).setTitle("تعديل الاسم").setView(edit)
+            .setPositiveButton("حفظ") { _, _ ->
+                item.name = edit.text.toString().trim().ifBlank { item.name }
+                save(); render()
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun chooseDurationOrEnd() {
+        val item = current() ?: return
+        val options = arrayOf("7 أيام", "15 يوماً", "30 يوماً", "60 يوماً", "90 يوماً", "100 يوم", "180 يوماً", "سنة كاملة", "مدة مخصصة بالأيام", "تحديد تاريخ النهاية يدوياً")
+        val days = longArrayOf(7, 15, 30, 60, 90, 100, 180, 365)
+        AlertDialog.Builder(this).setTitle("المدة أو النهاية")
+            .setItems(options) { _, which ->
+                if (which < days.size) {
+                    item.end = item.start + TimeUnit.DAYS.toMillis(days[which])
+                    save(); render()
+                } else if (which == 8) {
+                    val input = EditText(this).apply { hint = "عدد الأيام"; inputType = 2 }
+                    AlertDialog.Builder(this).setTitle("مدة مخصصة").setView(input)
+                        .setPositiveButton("تطبيق") { _, _ ->
+                            val d = input.text.toString().toLongOrNull()
+                            if (d != null && d > 0) { item.end = item.start + TimeUnit.DAYS.toMillis(d); save(); render() }
+                        }.setNegativeButton("إلغاء", null).show()
+                } else chooseDateTime(item, false)
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun chooseStart() {
+        val item = current() ?: return
+        chooseDateTime(item, true)
+    }
+
+    private fun chooseDateTime(item: CountdownItem, isStart: Boolean) {
+        val initial = if (isStart) item.start else item.end
+        val cal = Calendar.getInstance().apply { timeInMillis = initial }
+        DatePickerDialog(this, { _, year, month, day ->
+            val selected = Calendar.getInstance().apply {
+                set(year, month, day, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            TimePickerDialog(this, { _, hour, minute ->
+                selected.set(Calendar.HOUR_OF_DAY, hour)
+                selected.set(Calendar.MINUTE, minute)
+                if (isStart) item.start = selected.timeInMillis else item.end = selected.timeInMillis
+                if (item.end <= item.start) {
+                    Toast.makeText(this, "يجب أن تكون النهاية بعد البداية", Toast.LENGTH_LONG).show()
+                } else { save(); render() }
+            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(this)).show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun deleteCounter() {
+        val item = current() ?: return
+        AlertDialog.Builder(this).setTitle("حذف العداد؟").setMessage(item.name)
+            .setPositiveButton("حذف") { _, _ ->
+                items.removeAll { it.id == item.id }
+                if (items.isEmpty()) {
+                    val now = System.currentTimeMillis()
+                    items.add(CountdownItem(UUID.randomUUID().toString(), "عداد جديد", now, now + 90L * 86400000L))
+                }
+                selectedId = items.first().id
+                save(); render()
+            }.setNegativeButton("إلغاء", null).show()
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
+        setColor(color); cornerRadius = dp(radius).toFloat()
     }
-
-    private fun matchWrap() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-    )
-
+    private fun matchWrap() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
