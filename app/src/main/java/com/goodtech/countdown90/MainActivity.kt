@@ -589,40 +589,76 @@ class MainActivity : Activity() {
             }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun chooseDurationOrEnd(isCreating: Boolean = false) {
+    private fun chooseDurationOrEnd(
+        isCreating: Boolean = false,
+        previousSelectedId: String = ""
+    ) {
         val item = current() ?: return
-        val previousId = items.firstOrNull { it.id != item.id }?.id ?: ""
         val cancelCreation = {
-            if (isCreating && item.end <= item.start) {
+            if (isCreating) {
                 items.removeAll { it.id == item.id }
-                selectedId = previousId
+                selectedId = previousSelectedId.takeIf { id -> items.any { it.id == id } }
+                    ?: items.firstOrNull()?.id.orEmpty()
                 save()
                 render()
             }
         }
-        val options = arrayOf("7 أيام", "15 يوماً", "30 يوماً", "60 يوماً", "90 يوماً", "100 يوم", "180 يوماً", "سنة كاملة", "مدة مخصصة بالأيام", "تحديد تاريخ النهاية يدوياً")
+        val options = arrayOf(
+            "7 أيام", "15 يوماً", "30 يوماً", "60 يوماً", "90 يوماً",
+            "100 يوم", "180 يوماً", "سنة كاملة", "مدة مخصصة بالأيام",
+            "تحديد تاريخ النهاية يدوياً"
+        )
         val presetDays = longArrayOf(7, 15, 30, 60, 90, 100, 180)
-        AlertDialog.Builder(this).setTitle("المدة أو النهاية")
+
+        AlertDialog.Builder(this)
+            .setTitle("المدة أو تاريخ النهاية")
             .setItems(options) { _, which ->
                 when (which) {
-                    in 0..6 -> { item.end = addCalendarDays(item.start, presetDays[which]); save(); render() }
+                    in 0..6 -> {
+                        item.end = addCalendarDays(item.start, presetDays[which])
+                        save()
+                        render()
+                    }
                     7 -> {
-                        item.end = Calendar.getInstance().apply { timeInMillis = item.start; add(Calendar.YEAR, 1) }.timeInMillis
-                        save(); render()
+                        item.end = Calendar.getInstance().apply {
+                            timeInMillis = item.start
+                            add(Calendar.YEAR, 1)
+                        }.timeInMillis
+                        save()
+                        render()
                     }
                     8 -> {
-                        val input = EditText(this).apply { hint = "عدد الأيام"; inputType = android.text.InputType.TYPE_CLASS_NUMBER }
-                        AlertDialog.Builder(this).setTitle("مدة مخصصة بالأيام").setView(input)
+                        val input = EditText(this).apply {
+                            hint = "عدد الأيام"
+                            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("مدة مخصصة")
+                            .setMessage("أدخل عدداً من الأيام بين 1 و100000.")
+                            .setView(input)
                             .setPositiveButton("تطبيق") { _, _ ->
-                                val d = input.text.toString().toLongOrNull()
-                                if (d != null && d in 1..100000) { item.end = addCalendarDays(item.start, d); save(); render() }
-                                else Toast.makeText(this, "أدخل مدة صحيحة بين يوم و100000 يوم", Toast.LENGTH_LONG).show()
-                            }.setNegativeButton("إلغاء") { _, _ -> cancelCreation() }.show()
+                                val days = input.text.toString().toLongOrNull()
+                                if (days != null && days in 1..100000) {
+                                    item.end = addCalendarDays(item.start, days)
+                                    save()
+                                    render()
+                                } else {
+                                    Toast.makeText(this, "أدخل مدة صحيحة", Toast.LENGTH_LONG).show()
+                                    cancelCreation()
+                                }
+                            }
+                            .setNegativeButton("إلغاء") { _, _ -> cancelCreation() }
+                            .setOnCancelListener { cancelCreation() }
+                            .show()
                     }
                     9 -> chooseDateTime(item, false) { cancelCreation() }
                 }
-            }.setNegativeButton(if (isCreating) "إلغاء الإنشاء" else "إغلاق") { _, _ -> cancelCreation() }
-            .setOnCancelListener { cancelCreation() }.show()
+            }
+            .setNegativeButton(if (isCreating) "إلغاء الإنشاء" else "إغلاق") { _, _ ->
+                cancelCreation()
+            }
+            .setOnCancelListener { cancelCreation() }
+            .show()
     }
 
     private fun addCalendarDays(start: Long, days: Long): Long {
