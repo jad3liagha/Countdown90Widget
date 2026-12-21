@@ -488,38 +488,55 @@ class MainActivity : Activity() {
     private fun showNotificationSettings() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val enabled = prefs.getBoolean("notifications_enabled", false)
-        val options = arrayOf(if (enabled) "إيقاف التنبيهات" else "تفعيل التنبيهات")
-        AlertDialog.Builder(this).setTitle("تنبيهات العدادات")
-            .setMessage("عند التفعيل ستصلك تنبيهات عند الوصول إلى منتصف المدة، وعند بقاء 7 أيام أو يوم واحد، وعند انتهاء العداد. قد يؤخر Android بعض التنبيهات لتوفير البطارية.")
-            .setItems(options) { _, _ ->
+        CountdownNotificationReceiver.ensureChannel(this)
+        val explanation = "تنبيهات اختيارية عند منتصف المدة، وقبل النهاية بسبعة أيام ويوم واحد، وعند الانتهاء. قد يؤخر Android وصولها عند توفير البطارية."
+
+        AlertDialog.Builder(this)
+            .setTitle("تنبيهات العدادات")
+            .setMessage(explanation)
+            .setPositiveButton(if (enabled) "إيقاف التنبيهات" else "تفعيل التنبيهات") { _, _ ->
                 if (enabled) {
-                    prefs.edit().putBoolean("notifications_enabled", false).apply()
-                    Toast.makeText(this, "تم إيقاف التنبيهات", Toast.LENGTH_SHORT).show()
-                } else if (Build.VERSION.SDK_INT >= 33 &&
-                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                    val alreadyAsked = prefs.getBoolean("notification_permission_requested", false)
-                    if (alreadyAsked && !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) {
-                        openNotificationSettings()
-                    } else {
-                        prefs.edit().putBoolean("notification_permission_requested", true).apply()
-                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
-                    }
-                } else {
-                    prefs.edit().putBoolean("notifications_enabled", true).apply()
+                    prefs.edit().putBoolean("notifications_enabled", false).commit()
                     CountdownNotificationReceiver.scheduleAll(this)
-                    Toast.makeText(this, "تم تفعيل التنبيهات", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "تم إيقاف التنبيهات", Toast.LENGTH_SHORT).show()
+                } else {
+                    val permissionMissing = Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    if (permissionMissing) {
+                        val askedBefore = prefs.getBoolean("notification_permission_requested", false)
+                        val blocked = askedBefore &&
+                            !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)
+                        if (blocked) {
+                            openNotificationSettings()
+                        } else {
+                            prefs.edit().putBoolean("notification_permission_requested", true).commit()
+                            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
+                        }
+                    } else {
+                        prefs.edit().putBoolean("notifications_enabled", true).commit()
+                        if (!CountdownNotificationReceiver.canPostNotifications(this)) {
+                            openNotificationSettings()
+                        } else {
+                            CountdownNotificationReceiver.scheduleAll(this)
+                            Toast.makeText(this, "تم تفعيل التنبيهات", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
-            }.setNegativeButton("إغلاق", null).show()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
     }
 
     private fun openNotificationSettings() {
         try {
             val intent = if (Build.VERSION.SDK_INT >= 26) {
-                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                     .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CountdownNotificationReceiver.CHANNEL_ID)
             } else {
-                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    android.net.Uri.parse("package:$packageName"))
+                android.content.Intent("android.settings.APP_NOTIFICATION_SETTINGS")
+                    .putExtra("app_package", packageName)
+                    .putExtra("app_uid", applicationInfo.uid)
             }
             startActivity(intent)
         } catch (_: Exception) {
@@ -528,17 +545,38 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 501) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("notifications_enabled", true).apply()
-                CountdownNotificationReceiver.scheduleAll(this)
-                Toast.makeText(this, "تم تفعيل التنبيهات", Toast.LENGTH_SHORT).show()
+                getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean("notifications_enabled", true).commit()
+                if (CountdownNotificationReceiver.canPostNotifications(this)) {
+                    CountdownNotificationReceiver.scheduleAll(this)
+                    Toast.makeText(this, "تم منح الإذن وتفعيل التنبيهات", Toast.LENGTH_SHORT).show()
+                } else {
+                    openNotificationSettings()
+                }
             } else {
-                Toast.makeText(this, "لم يتم منح إذن الإشعارات؛ يمكنك تفعيله من إعدادات الهاتف", Toast.LENGTH_LONG).show()
+                getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean("notifications_enabled", false).commit()
+                CountdownNotificationReceiver.scheduleAll(this)
+                Toast.makeText(this, "لم يُمنح إذن الإشعارات. يمكنك تغييره من إعدادات التطبيق.", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun showAbout() {
+        val message = "Countdown\\nالإصدار \${BuildConfig.VERSION_NAME}\\n\\n" +
+            "تطوير: GoodTech\\nهوية GoodTech المرئية مضافة داخل التطبيق.\\n\\n" +
+            "التوقيع المرئي هو اعتماد بصري للناشر، وليس شهادة تشفير لملف APK. التوقيع الرسمي باسم GoodTech يحتاج مفتاح توقيع خاصاً محفوظاً بأمان."
+        AlertDialog.Builder(this)
+            .setTitle("حول التطبيق")
+            .setMessage(message)
+            .setPositiveButton("حسناً", null)
+            .show()
     }
 
     private fun renameCounter() {
