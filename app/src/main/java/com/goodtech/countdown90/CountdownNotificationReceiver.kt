@@ -68,7 +68,7 @@ class CountdownNotificationReceiver : BroadcastReceiver() {
             val message = intent.getStringExtra("alert_message") ?: "لديك تنبيه جديد"
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 android.app.Notification.Builder(context, CHANNEL_ID) else android.app.Notification.Builder(context)
-            val notification = builder.setSmallIcon(R.mipmap.ic_launcher)
+            val notification = builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(title).setContentText(message).setStyle(android.app.Notification.BigTextStyle().bigText(message))
                 .setContentIntent(open).setAutoCancel(true).build()
             manager.notify(intent.getIntExtra("alert_kind", 1) + title.hashCode(), notification)
