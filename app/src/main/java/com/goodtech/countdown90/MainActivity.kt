@@ -179,12 +179,27 @@ class MainActivity : Activity() {
         header.addView(product, linearWrap())
         root.addView(header, matchWrap())
 
+        val subtitle = TextView(this).apply {
+            text = "كل لحظة محسوبة، وكل هدف له موعد."
+            textSize = 12f
+            setTextColor(SECONDARY_TEXT)
+            gravity = Gravity.START
+            setPadding(0, dp(7), 0, dp(1))
+        }
+        root.addView(subtitle, matchWrap())
+
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(18), dp(22), dp(18), dp(20))
-            background = rounded(GREEN, 24)
-            elevation = dp(2).toFloat()
+            setPadding(dp(20), dp(25), dp(20), dp(23))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(GREEN, EMERALD)
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), if (darkMode) 0xFF477A65.toInt() else 0xFF3B8068.toInt())
+            }
+            elevation = dp(3).toFloat()
         }
         val caption = TextView(this).apply {
             text = "الوقت يمضي، وخطتك تتقدم"
@@ -204,7 +219,7 @@ class MainActivity : Activity() {
         }
         hero.addView(title, matchWrap())
         values = TextView(this).apply {
-            textSize = 31f
+            textSize = 34f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -234,7 +249,11 @@ class MainActivity : Activity() {
         val progressCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(SURFACE, 18)
+            background = GradientDrawable().apply {
+                setColor(SURFACE)
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), if (darkMode) 0xFF34463D.toInt() else 0xFFE5E8E0.toInt())
+            }
             elevation = dp(1).toFloat()
         }
         progressText = TextView(this).apply {
@@ -248,12 +267,14 @@ class MainActivity : Activity() {
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progressTintList = android.content.res.ColorStateList.valueOf(EMERALD)
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFFE7E9E3.toInt())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(SURFACE_ALT)
         }
         progressCard.addView(progress, LinearLayout.LayoutParams(-1, dp(8)))
         val progressParams = LinearLayout.LayoutParams(-1, -2)
         progressParams.setMargins(0, 0, 0, dp(16))
         root.addView(progressCard, progressParams)
+
+        addButton(root, "＋  إنشاء عداد جديد", EMERALD) { createCounter() }
 
         addSectionLabel(root, "كل العدّادات")
         counterList = LinearLayout(this).apply {
@@ -264,13 +285,12 @@ class MainActivity : Activity() {
 
         addSectionLabel(root, "إدارة العدادات")
         addButtonRow(root, "اختيار عداد", GREEN, { chooseCounter() },
-            "إنشاء عداد", EMERALD, { createCounter() })
-        addButtonRow(root, "المدة أو النهاية", GREEN, { chooseDurationOrEnd() },
-            "تعديل الاسم", GREEN, { renameCounter() })
-        addButtonRow(root, "تاريخ البداية", GREEN, { chooseStart() },
-            "ابدأ الآن", EMERALD, { resetStartToNow() })
-        addButtonRow(root, "الإحصائيات", GREEN, { showStats() },
-            "الإعدادات", EMERALD, { showSettings() })
+            "المدة أو النهاية", EMERALD, { chooseDurationOrEnd() })
+        addButtonRow(root, "تعديل الاسم", GREEN, { renameCounter() },
+            "تاريخ البداية", GREEN, { chooseStart() })
+        addButtonRow(root, "ابدأ الآن", EMERALD, { resetStartToNow() },
+            "الإحصائيات", GREEN, { showStats() })
+        addButton(root, "الإعدادات", GREEN) { showSettings() }
         addButton(root, "حذف العداد الحالي", 0xFF8A453C.toInt()) { deleteCounter() }
 
         val widgetHint = TextView(this).apply {
@@ -351,11 +371,11 @@ class MainActivity : Activity() {
     private fun addSectionLabel(parent: LinearLayout, label: String) {
         val text = TextView(this).apply {
             this.text = label
-            textSize = 14f
+            textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(PRIMARY_TEXT)
             gravity = Gravity.START
-            setPadding(dp(2), dp(5), dp(2), dp(8))
+            setPadding(dp(2), dp(9), dp(2), dp(10))
         }
         parent.addView(text, matchWrap())
     }
@@ -497,7 +517,7 @@ class MainActivity : Activity() {
             }
             top.addView(nameView, LinearLayout.LayoutParams(0, -2, 1f))
             val badge = TextView(this).apply {
-                text = if (item.id == selectedId) "المحدد" else state
+                text = if (item.id == selectedId) "المحدد • $state" else state
                 textSize = 10f
                 setTextColor(if (now >= item.end) MUTED_TEXT else EMERALD)
                 setPadding(dp(9), dp(5), dp(9), dp(5))
