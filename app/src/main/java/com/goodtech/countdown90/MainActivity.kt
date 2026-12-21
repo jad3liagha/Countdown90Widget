@@ -65,14 +65,9 @@ class MainActivity : Activity() {
         window.navigationBarColor = GREEN
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         load()
-        if (items.isEmpty()) {
-            val now = System.currentTimeMillis()
-            items.add(CountdownItem(UUID.randomUUID().toString(), "عداد 90 يوماً", now, now + 90L * 24 * 60 * 60 * 1000))
-            selectedId = items.first().id
-            save()
-        }
         setContentView(buildScreen())
         render()
+        if (items.isEmpty()) root.post { createCounter() }
     }
 
     override fun onResume() {
@@ -179,6 +174,8 @@ class MainActivity : Activity() {
         addButton(root, "تغيير المدة أو تاريخ النهاية", GREEN) { chooseDurationOrEnd() }
         addButton(root, "تعديل الاسم", GREEN) { renameCounter() }
         addButton(root, "تحديد تاريخ ووقت البداية", GREEN) { chooseStart() }
+        addButton(root, "ابدأ من اللحظة الحالية", EMERALD) { resetStartToNow() }
+        addButton(root, "الإحصائيات", GREEN) { showStats() }
         addButton(root, "حذف العداد الحالي", 0xFF8A453C.toInt()) { deleteCounter() }
         val widgetHint = TextView(this).apply {
             text = "لإضافة الويدجيت: اضغط مطولاً على الشاشة الرئيسية ثم «الأدوات» واختر Countdown."
@@ -205,7 +202,16 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        val item = current() ?: return
+        val item = current()
+        if (item == null) {
+            title.text = "عدادك الشخصي"
+            values.text = "أنشئ عدادك الأول"
+            dateLine.text = "اختر المدة وتاريخ البداية والنهاية"
+            progress.progress = 0
+            progressText.text = "لا يوجد عداد محدد"
+            status.text = "يمكنك إنشاء أكثر من عداد وتبديلها متى شئت"
+            return
+        }
         val now = System.currentTimeMillis()
         val total = (item.end - item.start).coerceAtLeast(1L)
         val remaining = (item.end - now).coerceAtLeast(0L)
@@ -236,17 +242,44 @@ class MainActivity : Activity() {
 
     private fun createCounter() {
         val edit = EditText(this).apply { hint = "اسم العداد" }
-        AlertDialog.Builder(this).setTitle("عداد جديد").setView(edit)
-            .setPositiveButton("إنشاء") { _, _ ->
-                val now = System.currentTimeMillis()
+        AlertDialog.Builder(this).setTitle("إنشاء عداد جديد").setMessage("لن تُفرض مدة أو نقطة نهاية. اختر المدة في الخطوة التالية.")
+            .setView(edit)
+            .setPositiveButton("متابعة") { _, _ ->
                 val name = edit.text.toString().trim().ifBlank { "عداد جديد" }
-                val item = CountdownItem(UUID.randomUUID().toString(), name, now, now + 90L * 86400000L)
+                val now = System.currentTimeMillis()
+                val item = CountdownItem(UUID.randomUUID().toString(), name, now, now)
                 items.add(item)
                 selectedId = item.id
-                save()
-                render()
                 chooseDurationOrEnd()
             }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun resetStartToNow() {
+        val item = current() ?: return
+        val duration = (item.end - item.start).coerceAtLeast(60_000L)
+        item.start = System.currentTimeMillis()
+        item.end = item.start + duration
+        save()
+        render()
+        Toast.makeText(this, "تم ضبط البداية على وقت الهاتف الحالي", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showStats() {
+        val item = current() ?: return
+        val now = System.currentTimeMillis()
+        val total = (item.end - item.start).coerceAtLeast(1L)
+        val elapsed = (now - item.start).coerceIn(0L, total)
+        val remaining = (item.end - now).coerceAtLeast(0L)
+        val pct = elapsed.toDouble() / total * 100.0
+        fun days(ms: Long) = TimeUnit.MILLISECONDS.toDays(ms)
+        val message = "المدة الإجمالية: ${days(total)} يوم\n" +
+            "الأيام المنقضية: ${days(elapsed)} يوم\n" +
+            "الأيام المتبقية: ${days(remaining)} يوم\n" +
+            "الإنجاز: ${String.format(Locale.getDefault(), "%.1f", pct)}%\n\n" +
+            "الوقت المنقضي: ${elapsed / 3_600_000} ساعة\n" +
+            "الوقت المتبقي: ${remaining / 3_600_000} ساعة"
+        AlertDialog.Builder(this).setTitle("إحصائيات • ${item.name}")
+            .setMessage(message).setPositiveButton("إغلاق", null).show()
     }
 
     private fun renameCounter() {
