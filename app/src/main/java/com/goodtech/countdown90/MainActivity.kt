@@ -9,6 +9,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -103,6 +105,7 @@ class MainActivity : Activity() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_ITEMS, array.toString()).putString(KEY_SELECTED, selectedId).apply()
         CountdownWidgetProvider.refresh(this)
+        CountdownNotificationReceiver.scheduleAll(this)
     }
 
     private fun current(): CountdownItem? = items.firstOrNull { it.id == selectedId }
@@ -177,6 +180,7 @@ class MainActivity : Activity() {
         addButton(root, "تحديد تاريخ ووقت البداية", GREEN) { chooseStart() }
         addButton(root, "ابدأ من اللحظة الحالية", EMERALD) { resetStartToNow() }
         addButton(root, "الإحصائيات", GREEN) { showStats() }
+        addButton(root, "إعدادات التنبيهات", EMERALD) { showNotificationSettings() }
         addButton(root, "حذف العداد الحالي", 0xFF8A453C.toInt()) { deleteCounter() }
         val widgetHint = TextView(this).apply {
             text = "لإضافة الويدجيت: اضغط مطولاً على الشاشة الرئيسية ثم «الأدوات» واختر Countdown."
@@ -277,14 +281,54 @@ class MainActivity : Activity() {
         val remaining = (item.end - now).coerceAtLeast(0L)
         val pct = elapsed.toDouble() / total * 100.0
         fun days(ms: Long) = TimeUnit.MILLISECONDS.toDays(ms)
-        val message = "المدة الإجمالية: ${days(total)} يوم\n" +
+        val active = items.count { System.currentTimeMillis() >= it.start && System.currentTimeMillis() < it.end }
+        val upcoming = items.count { System.currentTimeMillis() < it.start }
+        val completed = items.count { System.currentTimeMillis() >= it.end }
+        val message = "ملخص جميع العدادات\n" +
+            "إجمالي العدادات: ${items.size}\nالنشطة: $active • القادمة: $upcoming • المكتملة: $completed\n\n" +
+            "إحصائيات «${item.name}»\n" +
+            "المدة الإجمالية: ${days(total)} يوم\n" +
             "الأيام المنقضية: ${days(elapsed)} يوم\n" +
             "الأيام المتبقية: ${days(remaining)} يوم\n" +
             "الإنجاز: ${String.format(Locale.getDefault(), "%.1f", pct)}%\n\n" +
             "الوقت المنقضي: ${elapsed / 3_600_000} ساعة\n" +
             "الوقت المتبقي: ${remaining / 3_600_000} ساعة"
-        AlertDialog.Builder(this).setTitle("إحصائيات • ${item.name}")
+        AlertDialog.Builder(this).setTitle("الإحصائيات")
             .setMessage(message).setPositiveButton("إغلاق", null).show()
+    }
+
+    private fun showNotificationSettings() {
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("notifications_enabled", false)
+        val options = arrayOf(if (enabled) "إيقاف التنبيهات" else "تفعيل التنبيهات")
+        AlertDialog.Builder(this).setTitle("تنبيهات العدادات")
+            .setMessage("عند التفعيل ستصلك تنبيهات عند الوصول إلى منتصف المدة، وعند بقاء 7 أيام أو يوم واحد، وعند انتهاء العداد. قد يؤخر Android بعض التنبيهات لتوفير البطارية.")
+            .setItems(options) { _, _ ->
+                if (enabled) {
+                    prefs.edit().putBoolean("notifications_enabled", false).apply()
+                    Toast.makeText(this, "تم إيقاف التنبيهات", Toast.LENGTH_SHORT).show()
+                } else if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
+                } else {
+                    prefs.edit().putBoolean("notifications_enabled", true).apply()
+                    CountdownNotificationReceiver.scheduleAll(this)
+                    Toast.makeText(this, "تم تفعيل التنبيهات", Toast.LENGTH_SHORT).show()
+                }
+            }.setNegativeButton("إغلاق", null).show()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 501) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("notifications_enabled", true).apply()
+                CountdownNotificationReceiver.scheduleAll(this)
+                Toast.makeText(this, "تم تفعيل التنبيهات", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "لم يتم منح إذن الإشعارات؛ يمكنك تفعيله من إعدادات الهاتف", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun renameCounter() {
