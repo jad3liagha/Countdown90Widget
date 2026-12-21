@@ -37,6 +37,7 @@
         android:gravity="center"
         android:paddingTop="6dp"/>
     <TextView
+        android:id="@+id/widget_end_date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/end_date"
