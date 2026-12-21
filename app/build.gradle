@@ -2,15 +2,21 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
+def countdownBuildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+def countdownPatchVersion = Math.max(0, countdownBuildNumber - 1)
+
 android {
     namespace 'com.goodtech.countdown90'
+    buildFeatures {
+        buildConfig true
+    }
     compileSdk 35
     defaultConfig {
         applicationId 'com.goodtech.countdown90'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 100000 + countdownBuildNumber
+        versionName "1.0.${countdownPatchVersion}"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
