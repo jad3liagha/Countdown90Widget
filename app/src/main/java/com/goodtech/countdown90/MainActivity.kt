@@ -589,11 +589,19 @@ class MainActivity : Activity() {
             chooseDurationOrEnd()
             return
         }
-        item.start = System.currentTimeMillis()
-        item.end = item.start + duration
+        val newStart = System.currentTimeMillis()
+        val newEnd = CountdownDateMath.moveStartKeepingCalendarDuration(
+            item.start, item.end, newStart
+        )
+        if (newEnd <= newStart) {
+            Toast.makeText(this, "تعذّر الحفاظ على مدة العداد. لم يتم تغيير البيانات.", Toast.LENGTH_LONG).show()
+            return
+        }
+        item.start = newStart
+        item.end = newEnd
         save()
         render()
-        Toast.makeText(this, "تم ضبط البداية على وقت الهاتف الحالي", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "تم ضبط البداية الآن مع الحفاظ على المدة التقويمية", Toast.LENGTH_SHORT).show()
     }
 
     private fun showSettings() {
