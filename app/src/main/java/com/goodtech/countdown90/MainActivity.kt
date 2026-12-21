@@ -255,7 +255,7 @@ class MainActivity : Activity() {
                 val item = CountdownItem(UUID.randomUUID().toString(), name, now, now)
                 items.add(item)
                 selectedId = item.id
-                chooseDurationOrEnd()
+                chooseDurationOrEnd(isCreating = true)
             }.setNegativeButton("إلغاء", null).show()
     }
 
@@ -297,8 +297,17 @@ class MainActivity : Activity() {
             }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun chooseDurationOrEnd() {
+    private fun chooseDurationOrEnd(isCreating: Boolean = false) {
         val item = current() ?: return
+        val previousId = items.firstOrNull { it.id != item.id }?.id ?: ""
+        val cancelCreation = {
+            if (isCreating && item.end <= item.start) {
+                items.removeAll { it.id == item.id }
+                selectedId = previousId
+                save()
+                render()
+            }
+        }
         val options = arrayOf("7 أيام", "15 يوماً", "30 يوماً", "60 يوماً", "90 يوماً", "100 يوم", "180 يوماً", "سنة كاملة", "مدة مخصصة بالأيام", "تحديد تاريخ النهاية يدوياً")
         val presetDays = longArrayOf(7, 15, 30, 60, 90, 100, 180)
         AlertDialog.Builder(this).setTitle("المدة أو النهاية")
@@ -316,11 +325,12 @@ class MainActivity : Activity() {
                                 val d = input.text.toString().toLongOrNull()
                                 if (d != null && d in 1..100000) { item.end = addCalendarDays(item.start, d); save(); render() }
                                 else Toast.makeText(this, "أدخل مدة صحيحة بين يوم و100000 يوم", Toast.LENGTH_LONG).show()
-                            }.setNegativeButton("إلغاء", null).show()
+                            }.setNegativeButton("إلغاء") { _, _ -> cancelCreation() }.show()
                     }
-                    9 -> chooseDateTime(item, false)
+                    9 -> chooseDateTime(item, false) { cancelCreation() }
                 }
-            }.setNegativeButton("إغلاق", null).show()
+            }.setNegativeButton(if (isCreating) "إلغاء الإنشاء" else "إغلاق") { _, _ -> cancelCreation() }
+            .setOnCancelListener { cancelCreation() }.show()
     }
 
     private fun addCalendarDays(start: Long, days: Long): Long {
@@ -331,7 +341,7 @@ class MainActivity : Activity() {
         chooseDateTime(item, true)
     }
 
-    private fun chooseDateTime(item: CountdownItem, isStart: Boolean) {
+    private fun chooseDateTime(item: CountdownItem, isStart: Boolean, onInvalid: (() -> Unit)? = null) {
         val initial = if (isStart) item.start else item.end
         val cal = Calendar.getInstance().apply { timeInMillis = initial }
         DatePickerDialog(this, { _, year, month, day ->
@@ -347,6 +357,7 @@ class MainActivity : Activity() {
                 val proposedEnd = if (isStart) item.end else chosenTime
                 if (proposedEnd <= proposedStart) {
                     Toast.makeText(this, "يجب أن تكون النهاية بعد البداية", Toast.LENGTH_LONG).show()
+                    onInvalid?.invoke()
                 } else {
                     item.start = proposedStart
                     item.end = proposedEnd
