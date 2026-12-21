@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">عداد 90 يوماً</string>
-    <string name="countdown_title">الوقت المتبقي من التحدي</string>
+    <string name="app_name">عداد تنازلي</string>
+    <string name="countdown_title">الوقت المتبقي</string>
     <string name="finished_title">انتهى التحدي</string>
-    <string name="end_date">النهاية: 19 مارس 2027 • 9:00 صباحاً</string>
+    <string name="end_date">النهاية: —</string>
     <string name="days">يوم</string>
     <string name="hours">ساعة</string>
     <string name="minutes">دقيقة</string>
     <string name="seconds">ثانية</string>
-    <string name="widget_description">عداد تنازلي لمدة 90 يوماً</string>
+    <string name="widget_description">ويدجيت عداد تنازلي قابل للتخصيص</string>
 </resources>
