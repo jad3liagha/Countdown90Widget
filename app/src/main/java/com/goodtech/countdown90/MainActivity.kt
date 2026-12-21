@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -118,82 +119,189 @@ class MainActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(28), dp(20), dp(24))
+            setPadding(dp(18), dp(20), dp(18), dp(24))
             setBackgroundColor(IVORY)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
         val brand = TextView(this).apply {
-            text = "COUNTDOWN"
-            textSize = 12f
-            letterSpacing = 0.22f
-            setTextColor(GOLD)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        root.addView(brand, matchWrap())
-        title = TextView(this).apply {
-            textSize = 26f
-            setTextColor(GREEN)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        root.addView(title, matchWrap())
-        dateLine = TextView(this).apply {
+            text = "GOODTECH"
             textSize = 13f
-            setTextColor(0xFF68766F.toInt())
+            letterSpacing = 0.16f
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+            setTextColor(GREEN)
+        }
+        header.addView(brand, linearWrap())
+        header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val product = TextView(this).apply {
+            text = "COUNTDOWN"
+            textSize = 11f
+            letterSpacing = 0.18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(GOLD)
+        }
+        header.addView(product, linearWrap())
+        root.addView(header, matchWrap())
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(22), dp(18), dp(20))
+            background = rounded(GREEN, 24)
+            elevation = dp(2).toFloat()
+        }
+        val caption = TextView(this).apply {
+            text = "الوقت يمضي، وخطتك تتقدم"
+            textSize = 12f
+            letterSpacing = 0.04f
+            setTextColor(0xFFD8C99F.toInt())
             gravity = Gravity.CENTER
         }
-        root.addView(dateLine, matchWrap())
+        hero.addView(caption, matchWrap())
+        title = TextView(this).apply {
+            textSize = 23f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            maxLines = 2
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        hero.addView(title, matchWrap())
         values = TextView(this).apply {
-            textSize = 27f
+            textSize = 31f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            background = rounded(GREEN, 22)
-            setPadding(dp(8), dp(28), dp(8), dp(28))
-            letterSpacing = 0.02f
+            setPadding(dp(4), dp(12), dp(4), dp(12))
+            letterSpacing = 0.01f
+            includeFontPadding = false
         }
-        val vp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(116))
-        vp.setMargins(0, dp(26), 0, dp(18))
-        root.addView(values, vp)
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 1000
-            progressTintList = android.content.res.ColorStateList.valueOf(EMERALD)
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFFDCD8CC.toInt())
+        hero.addView(values, matchWrap())
+        status = TextView(this).apply {
+            textSize = 12f
+            setTextColor(0xFFE9E5D8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, dp(2), 0, dp(10))
         }
-        root.addView(progress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)))
+        hero.addView(status, matchWrap())
+        dateLine = TextView(this).apply {
+            textSize = 11f
+            setTextColor(0xFFD1DCCF.toInt())
+            gravity = Gravity.CENTER
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        hero.addView(dateLine, matchWrap())
+        val heroParams = LinearLayout.LayoutParams(-1, -2)
+        heroParams.setMargins(0, dp(18), 0, dp(14))
+        root.addView(hero, heroParams)
+
+        val progressCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(Color.WHITE, 18)
+            elevation = dp(1).toFloat()
+        }
         progressText = TextView(this).apply {
             textSize = 13f
             setTextColor(GREEN)
+            typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(18))
+            setPadding(0, 0, 0, dp(10))
         }
-        root.addView(progressText, matchWrap())
-        status = TextView(this).apply {
-            textSize = 12f
-            setTextColor(0xFF68766F.toInt())
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(18))
+        progressCard.addView(progressText, matchWrap())
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progressTintList = android.content.res.ColorStateList.valueOf(EMERALD)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFFE7E9E3.toInt())
         }
-        root.addView(status, matchWrap())
+        progressCard.addView(progress, LinearLayout.LayoutParams(-1, dp(8)))
+        val progressParams = LinearLayout.LayoutParams(-1, -2)
+        progressParams.setMargins(0, 0, 0, dp(16))
+        root.addView(progressCard, progressParams)
 
-        addButton(root, "اختيار عداد", GREEN) { chooseCounter() }
-        addButton(root, "إنشاء عداد جديد", EMERALD) { createCounter() }
-        addButton(root, "تغيير المدة أو تاريخ النهاية", GREEN) { chooseDurationOrEnd() }
-        addButton(root, "تعديل الاسم", GREEN) { renameCounter() }
-        addButton(root, "تحديد تاريخ ووقت البداية", GREEN) { chooseStart() }
-        addButton(root, "ابدأ من اللحظة الحالية", EMERALD) { resetStartToNow() }
-        addButton(root, "الإحصائيات", GREEN) { showStats() }
-        addButton(root, "إعدادات التنبيهات", EMERALD) { showNotificationSettings() }
+        addSectionLabel(root, "إدارة العدادات")
+        addButtonRow(root, "اختيار عداد", GREEN, { chooseCounter() },
+            "إنشاء عداد", EMERALD, { createCounter() })
+        addButtonRow(root, "المدة أو النهاية", GREEN, { chooseDurationOrEnd() },
+            "تعديل الاسم", GREEN, { renameCounter() })
+        addButtonRow(root, "تاريخ البداية", GREEN, { chooseStart() },
+            "ابدأ الآن", EMERALD, { resetStartToNow() })
+        addButtonRow(root, "الإحصائيات", GREEN, { showStats() },
+            "التنبيهات", EMERALD, { showNotificationSettings() })
         addButton(root, "حذف العداد الحالي", 0xFF8A453C.toInt()) { deleteCounter() }
+
         val widgetHint = TextView(this).apply {
-            text = "لإضافة الويدجيت: اضغط مطولاً على الشاشة الرئيسية ثم «الأدوات» واختر Countdown."
-            textSize = 12f
-            setTextColor(0xFF68766F.toInt())
+            text = "الويدجيت يتحدث تلقائياً كل فترة تقريبية. اضغط مطولاً على الشاشة الرئيسية ثم «الأدوات» لإضافته."
+            textSize = 11f
+            setTextColor(0xFF778079.toInt())
             gravity = Gravity.CENTER
-            setPadding(dp(6), dp(20), dp(6), 0)
+            setPadding(dp(8), dp(14), dp(8), dp(8))
+            setLineSpacing(dp(2).toFloat(), 1f)
         }
         root.addView(widgetHint, matchWrap())
+
+        val signature = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(0xFFE8ECE5.toInt(), 16)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showAbout() }
+        }
+        val mark = TextView(this).apply {
+            text = "GT"
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+            setTextColor(GOLD)
+            gravity = Gravity.CENTER
+            background = rounded(GREEN, 12)
+        }
+        signature.addView(mark, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val signatureText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        signatureText.addView(TextView(this).apply {
+            text = "GoodTech"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(GREEN)
+        }, matchWrap())
+        signatureText.addView(TextView(this).apply {
+            text = "تطوير التطبيق • الإصدار \${BuildConfig.VERSION_NAME}"
+            textSize = 11f
+            setTextColor(0xFF69766D.toInt())
+        }, matchWrap())
+        signature.addView(signatureText, LinearLayout.LayoutParams(0, -2, 1f))
+        signature.addView(TextView(this).apply {
+            text = "ⓘ"
+            textSize = 20f
+            setTextColor(EMERALD)
+        }, linearWrap())
+        val signatureParams = LinearLayout.LayoutParams(-1, -2)
+        signatureParams.setMargins(0, dp(12), 0, dp(8))
+        root.addView(signature, signatureParams)
+
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val topInset: Int
+            val bottomInset: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                topInset = bars.top
+                bottomInset = bars.bottom
+            } else {
+                topInset = insets.systemWindowInsetTop
+                bottomInset = insets.systemWindowInsetBottom
+            }
+            view.setPadding(dp(18), dp(20) + topInset, dp(18), dp(24) + bottomInset)
+            insets
+        }
         return ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
@@ -201,22 +309,55 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addSectionLabel(parent: LinearLayout, label: String) {
+        val text = TextView(this).apply {
+            this.text = label
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(GREEN)
+            gravity = Gravity.START
+            setPadding(dp(2), dp(5), dp(2), dp(8))
+        }
+        parent.addView(text, matchWrap())
+    }
+
+    private fun addButtonRow(
+        parent: LinearLayout,
+        firstLabel: String, firstColor: Int, firstAction: () -> Unit,
+        secondLabel: String, secondColor: Int, secondAction: () -> Unit
+    ) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val firstParams = LinearLayout.LayoutParams(0, dp(52), 1f)
+        firstParams.setMargins(0, dp(4), dp(5), dp(4))
+        row.addView(makeActionButton(firstLabel, firstColor, firstAction), firstParams)
+        val secondParams = LinearLayout.LayoutParams(0, dp(52), 1f)
+        secondParams.setMargins(dp(5), dp(4), 0, dp(4))
+        row.addView(makeActionButton(secondLabel, secondColor, secondAction), secondParams)
+        parent.addView(row, matchWrap())
+    }
+
     private fun addButton(parent: LinearLayout, label: String, color: Int, action: () -> Unit) {
-        val button = Button(this).apply {
+        val params = LinearLayout.LayoutParams(-1, dp(48))
+        params.setMargins(0, dp(4), 0, dp(4))
+        parent.addView(makeActionButton(label, color, action), params)
+    }
+
+    private fun makeActionButton(label: String, color: Int, action: () -> Unit): Button {
+        return Button(this).apply {
             text = label
             isAllCaps = false
             setTextColor(Color.WHITE)
-            textSize = 14f
+            textSize = 13f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            letterSpacing = 0.01f
             elevation = 0f
             stateListAnimator = null
+            minHeight = dp(48)
             background = rounded(color, 14)
             setOnClickListener { action() }
         }
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48))
-        lp.setMargins(0, dp(4), 0, dp(4))
-        parent.addView(button, lp)
     }
 
     private fun render() {
