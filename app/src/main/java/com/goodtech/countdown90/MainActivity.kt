@@ -365,28 +365,41 @@ class MainActivity : Activity() {
         if (item == null) {
             title.text = "عدادك الشخصي"
             values.text = "أنشئ عدادك الأول"
-            dateLine.text = "اختر المدة وتاريخ البداية والنهاية"
+            dateLine.text = "لا توجد تواريخ محددة بعد"
             progress.progress = 0
-            progressText.text = "لا يوجد عداد محدد"
-            status.text = "يمكنك إنشاء أكثر من عداد وتبديلها متى شئت"
+            progressText.text = "نسبة الإنجاز  0%"
+            status.text = "أنشئ عداداً جديداً للبدء"
             return
         }
+
         val now = System.currentTimeMillis()
         val total = (item.end - item.start).coerceAtLeast(1L)
-        val remaining = (item.end - now).coerceAtLeast(0L)
+        val beforeStart = now < item.start
+        val target = if (beforeStart) item.start else item.end
+        val remaining = (target - now).coerceAtLeast(0L)
         val elapsed = (now - item.start).coerceIn(0L, total)
-        val pct = (elapsed.toDouble() / total * 100.0).coerceIn(0.0, 100.0)
+        val percent = (elapsed.toDouble() / total * 100.0).coerceIn(0.0, 100.0)
+
         val days = TimeUnit.MILLISECONDS.toDays(remaining)
         val hours = TimeUnit.MILLISECONDS.toHours(remaining) % 24
-        val mins = TimeUnit.MILLISECONDS.toMinutes(remaining) % 60
-        val secs = TimeUnit.MILLISECONDS.toSeconds(remaining) % 60
+        val minutes = TimeUnit.MILLISECONDS.toMinutes(remaining) % 60
+        val seconds = TimeUnit.MILLISECONDS.toSeconds(remaining) % 60
+
         title.text = item.name
-        values.text = String.format(Locale.US, "%d\n%02d : %02d : %02d", days, hours, mins, secs)
-        val fmt = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault())
-        dateLine.text = "البداية: ${fmt.format(Date(item.start))}\nالنهاية: ${fmt.format(Date(item.end))}"
-        progress.progress = (pct * 10).toInt()
-        progressText.text = "نسبة الإنجاز  ${String.format(Locale.getDefault(), "%.1f", pct)}%"
-        status.text = if (now < item.start) "لم يبدأ العد بعد" else if (remaining > 0) "العداد نشط • الوقت محسوب من ساعة الهاتف" else "اكتمل العد التنازلي"
+        values.text = if (now >= item.end) "00\\n00 : 00 : 00"
+            else String.format(Locale.US, "%d\\n%02d : %02d : %02d", days, hours, minutes, seconds)
+
+        val formatter = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).apply {
+            timeZone = java.util.TimeZone.getDefault()
+        }
+        dateLine.text = "البداية  \${formatter.format(Date(item.start))}\\nالنهاية  \${formatter.format(Date(item.end))}"
+        progress.progress = (percent * 10.0).toInt()
+        progressText.text = "نسبة الإنجاز  \${String.format(Locale.US, "%.1f", percent)}%"
+        status.text = when {
+            now < item.start -> "يبدأ العد عند \${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.start))}"
+            now < item.end -> "العداد نشط • تتم المزامنة مع ساعة الهاتف"
+            else -> "اكتمل العد التنازلي"
+        }
     }
 
     private fun chooseCounter() {
