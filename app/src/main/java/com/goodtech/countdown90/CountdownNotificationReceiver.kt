@@ -182,7 +182,7 @@ class CountdownNotificationReceiver : BroadcastReceiver() {
             }
 
             val notification = builder
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setStyle(android.app.Notification.BigTextStyle().bigText(message))
