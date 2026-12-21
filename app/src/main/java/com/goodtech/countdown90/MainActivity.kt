@@ -420,22 +420,37 @@ class MainActivity : Activity() {
     }
 
     private fun createCounter() {
-        val edit = EditText(this).apply { hint = "اسم العداد" }
-        AlertDialog.Builder(this).setTitle("إنشاء عداد جديد").setMessage("لن تُفرض مدة أو نقطة نهاية. اختر المدة في الخطوة التالية.")
+        val edit = EditText(this).apply {
+            hint = "اسم العداد"
+            textSize = 16f
+            setSingleLine(true)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        AlertDialog.Builder(this)
+            .setTitle("إنشاء عداد")
+            .setMessage("سمِّ العداد، ثم اختر تاريخ البداية والمدة أو تاريخ النهاية.")
             .setView(edit)
             .setPositiveButton("متابعة") { _, _ ->
                 val name = edit.text.toString().trim().ifBlank { "عداد جديد" }
+                val previousId = selectedId
                 val now = System.currentTimeMillis()
                 val item = CountdownItem(UUID.randomUUID().toString(), name, now, now)
                 items.add(item)
                 selectedId = item.id
-                chooseDurationOrEnd(isCreating = true)
-            }.setNegativeButton("إلغاء", null).show()
+                chooseDurationOrEnd(isCreating = true, previousSelectedId = previousId)
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun resetStartToNow() {
         val item = current() ?: return
-        val duration = (item.end - item.start).coerceAtLeast(60_000L)
+        val duration = item.end - item.start
+        if (duration <= 0L) {
+            Toast.makeText(this, "حدد مدة صحيحة أولاً", Toast.LENGTH_LONG).show()
+            chooseDurationOrEnd()
+            return
+        }
         item.start = System.currentTimeMillis()
         item.end = item.start + duration
         save()
@@ -448,23 +463,26 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val total = (item.end - item.start).coerceAtLeast(1L)
         val elapsed = (now - item.start).coerceIn(0L, total)
-        val remaining = (item.end - now).coerceAtLeast(0L)
-        val pct = elapsed.toDouble() / total * 100.0
-        fun days(ms: Long) = TimeUnit.MILLISECONDS.toDays(ms)
-        val active = items.count { System.currentTimeMillis() >= it.start && System.currentTimeMillis() < it.end }
-        val upcoming = items.count { System.currentTimeMillis() < it.start }
-        val completed = items.count { System.currentTimeMillis() >= it.end }
-        val message = "ملخص جميع العدادات\n" +
-            "إجمالي العدادات: ${items.size}\nالنشطة: $active • القادمة: $upcoming • المكتملة: $completed\n\n" +
-            "إحصائيات «${item.name}»\n" +
-            "المدة الإجمالية: ${days(total)} يوم\n" +
-            "الأيام المنقضية: ${days(elapsed)} يوم\n" +
-            "الأيام المتبقية: ${days(remaining)} يوم\n" +
-            "الإنجاز: ${String.format(Locale.getDefault(), "%.1f", pct)}%\n\n" +
-            "الوقت المنقضي: ${elapsed / 3_600_000} ساعة\n" +
-            "الوقت المتبقي: ${remaining / 3_600_000} ساعة"
-        AlertDialog.Builder(this).setTitle("الإحصائيات")
-            .setMessage(message).setPositiveButton("إغلاق", null).show()
+        val target = if (now < item.start) item.start else item.end
+        val remaining = (target - now).coerceAtLeast(0L)
+        val percent = (elapsed.toDouble() / total * 100.0).coerceIn(0.0, 100.0)
+        val active = items.count { now >= it.start && now < it.end }
+        val upcoming = items.count { now < it.start }
+        val completed = items.count { now >= it.end }
+        val message = "ملخص العدادات\\n" +
+            "الإجمالي: \${items.size}\\nالنشطة: $active • القادمة: $upcoming • المكتملة: $completed\\n\\n" +
+            "العداد الحالي: \${item.name}\\n" +
+            "المدة الإجمالية: \${TimeUnit.MILLISECONDS.toDays(total)} يوم\\n" +
+            "المنقضي: \${TimeUnit.MILLISECONDS.toDays(elapsed)} يوم\\n" +
+            "المتبقي: \${TimeUnit.MILLISECONDS.toDays(remaining)} يوم\\n" +
+            "الإنجاز: \${String.format(Locale.US, "%.1f", percent)}%\\n\\n" +
+            "الساعات المنقضية: \${elapsed / 3_600_000L}\\n" +
+            "الساعات المتبقية: \${remaining / 3_600_000L}"
+        AlertDialog.Builder(this)
+            .setTitle("الإحصائيات")
+            .setMessage(message)
+            .setPositiveButton("إغلاق", null)
+            .show()
     }
 
     private fun showNotificationSettings() {
