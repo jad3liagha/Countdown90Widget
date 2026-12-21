@@ -165,7 +165,7 @@ class MainActivity : Activity() {
             textSize = 13f
             letterSpacing = 0.16f
             typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
-            setTextColor(GREEN)
+            setTextColor(PRIMARY_TEXT)
         }
         header.addView(brand, linearWrap())
         header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -239,7 +239,7 @@ class MainActivity : Activity() {
         }
         progressText = TextView(this).apply {
             textSize = 13f
-            setTextColor(GREEN)
+            setTextColor(PRIMARY_TEXT)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(10))
@@ -310,7 +310,7 @@ class MainActivity : Activity() {
             text = "GoodTech"
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(GREEN)
+            setTextColor(PRIMARY_TEXT)
         }, matchWrap())
         signatureText.addView(TextView(this).apply {
             text = "تطوير التطبيق • الإصدار ${BuildConfig.VERSION_NAME}"
@@ -353,7 +353,7 @@ class MainActivity : Activity() {
             this.text = label
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(GREEN)
+            setTextColor(PRIMARY_TEXT)
             gravity = Gravity.START
             setPadding(dp(2), dp(5), dp(2), dp(8))
         }
@@ -468,7 +468,7 @@ class MainActivity : Activity() {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(GREEN)
+                setTextColor(PRIMARY_TEXT)
             }
             top.addView(nameView, LinearLayout.LayoutParams(0, -2, 1f))
             val badge = TextView(this).apply {
