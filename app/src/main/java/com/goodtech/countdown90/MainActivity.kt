@@ -502,15 +502,16 @@ class MainActivity : Activity() {
 
     private fun showNotificationSettings() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val enabled = prefs.getBoolean("notifications_enabled", false)
         CountdownNotificationReceiver.ensureChannel(this)
-        val explanation = "تنبيهات اختيارية عند منتصف المدة، وقبل النهاية بسبعة أيام ويوم واحد، وعند الانتهاء. قد يؤخر Android وصولها عند توفير البطارية."
+        val configured = prefs.getBoolean("notifications_enabled", false)
+        val active = configured && CountdownNotificationReceiver.canPostNotifications(this)
+        val explanation = "تنبيهات اختيارية عند منتصف المدة، وقبل النهاية بسبعة أيام ويوم واحد، وعند الانتهاء. يمكنك إصلاح إذن الإشعارات من هنا أيضاً. قد يؤخر Android وصولها عند توفير البطارية."
 
         AlertDialog.Builder(this)
             .setTitle("تنبيهات العدادات")
             .setMessage(explanation)
-            .setPositiveButton(if (enabled) "إيقاف التنبيهات" else "تفعيل التنبيهات") { _, _ ->
-                if (enabled) {
+            .setPositiveButton(if (active) "إيقاف التنبيهات" else "تفعيل أو إصلاح التنبيهات") { _, _ ->
+                if (active) {
                     prefs.edit().putBoolean("notifications_enabled", false).commit()
                     CountdownNotificationReceiver.scheduleAll(this)
                     Toast.makeText(this, "تم إيقاف التنبيهات", Toast.LENGTH_SHORT).show()
