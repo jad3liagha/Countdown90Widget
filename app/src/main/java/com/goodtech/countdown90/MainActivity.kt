@@ -70,6 +70,7 @@ class MainActivity : Activity() {
         load()
         setContentView(buildScreen())
         render()
+        CountdownNotificationReceiver.scheduleAll(this)
         if (items.isEmpty()) root.post { createCounter() }
     }
 
@@ -77,6 +78,9 @@ class MainActivity : Activity() {
         super.onResume()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
+        // Reconcile persisted alarms and widget with the phone's current wall clock.
+        CountdownNotificationReceiver.scheduleAll(this)
+        CountdownWidgetProvider.refresh(this)
     }
 
     override fun onPause() {
@@ -200,8 +204,13 @@ class MainActivity : Activity() {
     private fun addButton(parent: LinearLayout, label: String, color: Int, action: () -> Unit) {
         val button = Button(this).apply {
             text = label
+            isAllCaps = false
             setTextColor(Color.WHITE)
             textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            letterSpacing = 0.01f
+            elevation = 0f
+            stateListAnimator = null
             background = rounded(color, 14)
             setOnClickListener { action() }
         }
@@ -309,13 +318,35 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "تم إيقاف التنبيهات", Toast.LENGTH_SHORT).show()
                 } else if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
+                    val alreadyAsked = prefs.getBoolean("notification_permission_requested", false)
+                    if (alreadyAsked && !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) {
+                        openNotificationSettings()
+                    } else {
+                        prefs.edit().putBoolean("notification_permission_requested", true).apply()
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
+                    }
                 } else {
                     prefs.edit().putBoolean("notifications_enabled", true).apply()
                     CountdownNotificationReceiver.scheduleAll(this)
                     Toast.makeText(this, "تم تفعيل التنبيهات", Toast.LENGTH_SHORT).show()
                 }
             }.setNegativeButton("إغلاق", null).show()
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= 26) {
+                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            } else {
+                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:$packageName"))
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:$packageName")))
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
