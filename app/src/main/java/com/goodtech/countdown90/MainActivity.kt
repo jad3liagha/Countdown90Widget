@@ -824,30 +824,8 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun addCalendarDays(start: Long, days: Long): Long {
-        return Calendar.getInstance().apply { timeInMillis = start; add(Calendar.DAY_OF_YEAR, days.toInt()) }.timeInMillis
-    }
-
-    private fun calendarDaysBetween(start: Long, end: Long): Long {
-        val localStart = Calendar.getInstance().apply { timeInMillis = start }
-        val localEnd = Calendar.getInstance().apply { timeInMillis = end }
-        val utc = java.util.TimeZone.getTimeZone("UTC")
-        val startDate = Calendar.getInstance(utc).apply {
-            clear()
-            set(localStart.get(Calendar.YEAR), localStart.get(Calendar.MONTH), localStart.get(Calendar.DAY_OF_MONTH))
-        }
-        val endDate = Calendar.getInstance(utc).apply {
-            clear()
-            set(localEnd.get(Calendar.YEAR), localEnd.get(Calendar.MONTH), localEnd.get(Calendar.DAY_OF_MONTH))
-        }
-        return TimeUnit.MILLISECONDS.toDays(endDate.timeInMillis - startDate.timeInMillis)
-    }
-
-    private fun localTimeOfDayMillis(timestamp: Long): Long {
-        val cal = Calendar.getInstance().apply { timeInMillis = timestamp }
-        return (((cal.get(Calendar.HOUR_OF_DAY) * 60L + cal.get(Calendar.MINUTE)) * 60L
-            + cal.get(Calendar.SECOND)) * 1000L) + cal.get(Calendar.MILLISECOND)
-    }
+    private fun addCalendarDays(start: Long, days: Long): Long =
+        CountdownDateMath.endAfterCalendarDays(start, days)
     private fun chooseStart() {
         val item = current() ?: return
         chooseDateTime(item, true)
@@ -867,11 +845,9 @@ class MainActivity : Activity() {
                 val chosenTime = selected.timeInMillis
                 val proposedStart = if (isStart) chosenTime else item.start
                 val proposedEnd = if (isStart) {
-                    // Keep the selected calendar-day duration when the start date is edited.
-                    val daySpan = calendarDaysBetween(item.start, item.end)
-                    val startClock = localTimeOfDayMillis(item.start)
-                    val endClock = localTimeOfDayMillis(item.end)
-                    addCalendarDays(chosenTime, daySpan) + (endClock - startClock)
+                    CountdownDateMath.moveStartKeepingCalendarDuration(
+                        item.start, item.end, chosenTime
+                    )
                 } else chosenTime
                 if (proposedEnd <= proposedStart) {
                     Toast.makeText(this, "يجب أن تكون النهاية بعد البداية", Toast.LENGTH_LONG).show()
