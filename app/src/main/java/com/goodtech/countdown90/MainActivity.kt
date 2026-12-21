@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var progressText: TextView
     private lateinit var status: TextView
+    private lateinit var counterList: LinearLayout
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -245,6 +246,13 @@ class MainActivity : Activity() {
         progressParams.setMargins(0, 0, 0, dp(16))
         root.addView(progressCard, progressParams)
 
+        addSectionLabel(root, "كل العدّادات")
+        counterList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        root.addView(counterList, matchWrap())
+
         addSectionLabel(root, "إدارة العدادات")
         addButtonRow(root, "اختيار عداد", GREEN, { chooseCounter() },
             "إنشاء عداد", EMERALD, { createCounter() })
@@ -382,7 +390,110 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun renderCounterList() {
+        if (!::counterList.isInitialized) return
+        counterList.removeAllViews()
+        if (items.isEmpty()) {
+            val empty = TextView(this).apply {
+                text = "لا توجد عدّادات بعد. أنشئ عدّادك الأول للبدء."
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF778079.toInt())
+                setPadding(dp(16), dp(22), dp(16), dp(22))
+                background = rounded(Color.WHITE, 18)
+            }
+            counterList.addView(empty, matchWrap())
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        items.sortedWith(compareBy<CountdownItem> {
+            when {
+                now < it.start -> 2
+                now < it.end -> 0
+                else -> 3
+            }
+        }.thenBy { it.end }).forEach { item ->
+            val total = (item.end - item.start).coerceAtLeast(1L)
+            val target = if (now < item.start) item.start else item.end
+            val remaining = (target - now).coerceAtLeast(0L)
+            val elapsed = (now - item.start).coerceIn(0L, total)
+            val percent = (elapsed.toDouble() / total * 100.0).coerceIn(0.0, 100.0)
+            val days = TimeUnit.MILLISECONDS.toDays(remaining)
+            val hours = TimeUnit.MILLISECONDS.toHours(remaining) % 24
+            val minutes = TimeUnit.MILLISECONDS.toMinutes(remaining) % 60
+            val state = when {
+                now < item.start -> "قادم"
+                now < item.end -> "جارٍ"
+                else -> "مكتمل"
+            }
+
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(15), dp(13), dp(15), dp(13))
+                val shape = GradientDrawable().apply {
+                    setColor(if (item.id == selectedId) Color.WHITE else 0xFFF0F1EA.toInt())
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), if (item.id == selectedId) GOLD else 0xFFE3E6DE.toInt())
+                }
+                background = shape
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    selectedId = item.id
+                    save()
+                    render()
+                }
+            }
+
+            val top = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            val nameView = TextView(this).apply {
+                text = item.name
+                textSize = 15f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(GREEN)
+            }
+            top.addView(nameView, LinearLayout.LayoutParams(0, -2, 1f))
+            val badge = TextView(this).apply {
+                text = if (item.id == selectedId) "المحدد" else state
+                textSize = 10f
+                setTextColor(if (now >= item.end) 0xFF68736B.toInt() else EMERALD)
+                setPadding(dp(9), dp(5), dp(9), dp(5))
+                background = rounded(if (item.id == selectedId) 0xFFECE4D0.toInt() else 0xFFE3EEE7.toInt(), 30)
+            }
+            top.addView(badge, linearWrap())
+            card.addView(top, matchWrap())
+
+            val detail = TextView(this).apply {
+                text = if (now >= item.end) {
+                    "اكتمل العدّاد  •  " + String.format(Locale.US, "%.1f", percent) + "%"
+                } else {
+                    days.toString() + " يوم  •  " +
+                        String.format(Locale.US, "%02d:%02d", hours, minutes) + "  •  " +
+                        String.format(Locale.US, "%.1f", percent) + "%"
+                }
+                textSize = 12f
+                setTextColor(0xFF69766D.toInt())
+                setPadding(0, dp(8), 0, 0)
+            }
+            card.addView(detail, matchWrap())
+
+            val params = LinearLayout.LayoutParams(-1, -2)
+            params.setMargins(0, 0, 0, dp(9))
+            counterList.addView(card, params)
+        }
+    }
+
     private fun render() {
+        renderCounterList()
         val item = current()
         if (item == null) {
             title.text = "عدادك الشخصي"
