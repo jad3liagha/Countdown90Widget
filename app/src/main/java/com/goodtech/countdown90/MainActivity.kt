@@ -328,10 +328,17 @@ class MainActivity : Activity() {
             TimePickerDialog(this, { _, hour, minute ->
                 selected.set(Calendar.HOUR_OF_DAY, hour)
                 selected.set(Calendar.MINUTE, minute)
-                if (isStart) item.start = selected.timeInMillis else item.end = selected.timeInMillis
-                if (item.end <= item.start) {
+                val chosenTime = selected.timeInMillis
+                val proposedStart = if (isStart) chosenTime else item.start
+                val proposedEnd = if (isStart) item.end else chosenTime
+                if (proposedEnd <= proposedStart) {
                     Toast.makeText(this, "يجب أن تكون النهاية بعد البداية", Toast.LENGTH_LONG).show()
-                } else { save(); render() }
+                } else {
+                    item.start = proposedStart
+                    item.end = proposedEnd
+                    save()
+                    render()
+                }
             }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(this)).show()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
