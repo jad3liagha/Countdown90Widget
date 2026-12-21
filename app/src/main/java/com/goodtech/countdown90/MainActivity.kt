@@ -59,7 +59,8 @@ class MainActivity : Activity() {
     private val ticker = object : Runnable {
         override fun run() {
             render()
-            handler.postDelayed(this, 1000L)
+            val now = System.currentTimeMillis()
+            handler.postDelayed(this, 1000L - (now % 1000L))
         }
     }
 
@@ -107,8 +108,14 @@ class MainActivity : Activity() {
             array.put(JSONObject().put("id", item.id).put("name", item.name)
                 .put("start", item.start).put("end", item.end))
         }
-        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_ITEMS, array.toString()).putString(KEY_SELECTED, selectedId).apply()
+        val saved = getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_ITEMS, array.toString())
+            .putString(KEY_SELECTED, selectedId)
+            .commit()
+        if (!saved) {
+            Toast.makeText(this, "تعذّر حفظ التغييرات. حاول مجدداً.", Toast.LENGTH_LONG).show()
+            return
+        }
         CountdownWidgetProvider.refresh(this)
         CountdownNotificationReceiver.scheduleAll(this)
     }
@@ -606,6 +613,10 @@ class MainActivity : Activity() {
                 save(); render()
             }.setNegativeButton("إلغاء", null).show()
     }
+
+    private fun linearWrap() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+    )
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(radius).toFloat()
