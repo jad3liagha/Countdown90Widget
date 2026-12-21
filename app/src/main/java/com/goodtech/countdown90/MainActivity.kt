@@ -39,11 +39,18 @@ class MainActivity : Activity() {
         const val PREFS = "countdowns_store"
         const val KEY_ITEMS = "items"
         const val KEY_SELECTED = "selected"
-        private const val GREEN = 0xFF123D32.toInt()
-        private const val EMERALD = 0xFF176B55.toInt()
-        private const val GOLD = 0xFFC6A45A.toInt()
-        private const val IVORY = 0xFFF6F3E9.toInt()
     }
+
+    private var darkMode = false
+    private val GREEN get() = if (darkMode) 0xFF0D3028.toInt() else 0xFF123D32.toInt()
+    private val EMERALD get() = if (darkMode) 0xFF2A8A6D.toInt() else 0xFF176B55.toInt()
+    private val GOLD get() = 0xFFC6A45A.toInt()
+    private val IVORY get() = if (darkMode) 0xFF101A16.toInt() else 0xFFF6F3E9.toInt()
+    private val SURFACE get() = if (darkMode) 0xFF1B2923.toInt() else Color.WHITE
+    private val SURFACE_ALT get() = if (darkMode) 0xFF24342D.toInt() else 0xFFF0F1EA.toInt()
+    private val PRIMARY_TEXT get() = if (darkMode) 0xFFF1F2EA.toInt() else GREEN
+    private val SECONDARY_TEXT get() = if (darkMode) 0xFFB7C3BA.toInt() else 0xFF69766D.toInt()
+    private val MUTED_TEXT get() = if (darkMode) 0xFF9BA99F.toInt() else 0xFF778079.toInt()
 
     private val handler = Handler(Looper.getMainLooper())
     private var items = mutableListOf<CountdownItem>()
@@ -66,11 +73,13 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        darkMode = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("dark_mode", false)
+        setTheme(if (darkMode) R.style.AppTheme_Dark else R.style.AppTheme)
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 35) {
             window.statusBarColor = Color.TRANSPARENT
             window.navigationBarColor = Color.TRANSPARENT
-            window.decorView.systemUiVisibility =
+            window.decorView.systemUiVisibility = if (darkMode) 0 else
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         } else {
             window.statusBarColor = GREEN
@@ -181,7 +190,7 @@ class MainActivity : Activity() {
             text = "الوقت يمضي، وخطتك تتقدم"
             textSize = 12f
             letterSpacing = 0.04f
-            setTextColor(0xFFD8C99F.toInt())
+            setTextColor(if (darkMode) 0xFFE0D4B5.toInt() else 0xFFD8C99F.toInt())
             gravity = Gravity.CENTER
         }
         hero.addView(caption, matchWrap())
@@ -206,14 +215,14 @@ class MainActivity : Activity() {
         hero.addView(values, matchWrap())
         status = TextView(this).apply {
             textSize = 12f
-            setTextColor(0xFFE9E5D8.toInt())
+            setTextColor(if (darkMode) 0xFFD5DED6.toInt() else 0xFFE9E5D8.toInt())
             gravity = Gravity.CENTER
             setPadding(0, dp(2), 0, dp(10))
         }
         hero.addView(status, matchWrap())
         dateLine = TextView(this).apply {
             textSize = 11f
-            setTextColor(0xFFD1DCCF.toInt())
+            setTextColor(if (darkMode) 0xFFB9C9BE.toInt() else 0xFFD1DCCF.toInt())
             gravity = Gravity.CENTER
             setLineSpacing(dp(3).toFloat(), 1f)
         }
@@ -225,7 +234,7 @@ class MainActivity : Activity() {
         val progressCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(Color.WHITE, 18)
+            background = rounded(SURFACE, 18)
             elevation = dp(1).toFloat()
         }
         progressText = TextView(this).apply {
@@ -261,13 +270,13 @@ class MainActivity : Activity() {
         addButtonRow(root, "تاريخ البداية", GREEN, { chooseStart() },
             "ابدأ الآن", EMERALD, { resetStartToNow() })
         addButtonRow(root, "الإحصائيات", GREEN, { showStats() },
-            "التنبيهات", EMERALD, { showNotificationSettings() })
+            "الإعدادات", EMERALD, { showSettings() })
         addButton(root, "حذف العداد الحالي", 0xFF8A453C.toInt()) { deleteCounter() }
 
         val widgetHint = TextView(this).apply {
             text = "الويدجيت يتحدث تلقائياً كل فترة تقريبية. اضغط مطولاً على الشاشة الرئيسية ثم «الأدوات» لإضافته."
             textSize = 11f
-            setTextColor(0xFF778079.toInt())
+            setTextColor(MUTED_TEXT)
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(14), dp(8), dp(8))
             setLineSpacing(dp(2).toFloat(), 1f)
@@ -279,7 +288,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(0xFFE8ECE5.toInt(), 16)
+            background = rounded(SURFACE_ALT, 16)
             isClickable = true
             isFocusable = true
             setOnClickListener { showAbout() }
@@ -306,7 +315,7 @@ class MainActivity : Activity() {
         signatureText.addView(TextView(this).apply {
             text = "تطوير التطبيق • الإصدار ${BuildConfig.VERSION_NAME}"
             textSize = 11f
-            setTextColor(0xFF69766D.toInt())
+            setTextColor(SECONDARY_TEXT)
         }, matchWrap())
         signature.addView(signatureText, LinearLayout.LayoutParams(0, -2, 1f))
         signature.addView(TextView(this).apply {
@@ -399,9 +408,9 @@ class MainActivity : Activity() {
                 text = "لا توجد عدّادات بعد. أنشئ عدّادك الأول للبدء."
                 textSize = 13f
                 gravity = Gravity.CENTER
-                setTextColor(0xFF778079.toInt())
+                setTextColor(MUTED_TEXT)
                 setPadding(dp(16), dp(22), dp(16), dp(22))
-                background = rounded(Color.WHITE, 18)
+                background = rounded(SURFACE, 18)
             }
             counterList.addView(empty, matchWrap())
             return
@@ -434,9 +443,9 @@ class MainActivity : Activity() {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(15), dp(13), dp(15), dp(13))
                 val shape = GradientDrawable().apply {
-                    setColor(if (item.id == selectedId) Color.WHITE else 0xFFF0F1EA.toInt())
+                    setColor(if (item.id == selectedId) SURFACE else SURFACE_ALT)
                     cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), if (item.id == selectedId) GOLD else 0xFFE3E6DE.toInt())
+                    setStroke(dp(1), if (item.id == selectedId) GOLD else if (darkMode) 0xFF34463D.toInt() else 0xFFE3E6DE.toInt())
                 }
                 background = shape
                 isClickable = true
@@ -465,9 +474,12 @@ class MainActivity : Activity() {
             val badge = TextView(this).apply {
                 text = if (item.id == selectedId) "المحدد" else state
                 textSize = 10f
-                setTextColor(if (now >= item.end) 0xFF68736B.toInt() else EMERALD)
+                setTextColor(if (now >= item.end) MUTED_TEXT else EMERALD)
                 setPadding(dp(9), dp(5), dp(9), dp(5))
-                background = rounded(if (item.id == selectedId) 0xFFECE4D0.toInt() else 0xFFE3EEE7.toInt(), 30)
+                background = rounded(
+                    if (item.id == selectedId) { if (darkMode) 0xFF51452B.toInt() else 0xFFECE4D0.toInt() }
+                    else { if (darkMode) 0xFF254238.toInt() else 0xFFE3EEE7.toInt() }, 30
+                )
             }
             top.addView(badge, linearWrap())
             card.addView(top, matchWrap())
@@ -481,7 +493,7 @@ class MainActivity : Activity() {
                         String.format(Locale.US, "%.1f", percent) + "%"
                 }
                 textSize = 12f
-                setTextColor(0xFF69766D.toInt())
+                setTextColor(SECONDARY_TEXT)
                 setPadding(0, dp(8), 0, 0)
             }
             card.addView(detail, matchWrap())
@@ -582,6 +594,30 @@ class MainActivity : Activity() {
         save()
         render()
         Toast.makeText(this, "تم ضبط البداية على وقت الهاتف الحالي", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showSettings() {
+        val options = arrayOf(
+            if (darkMode) "تفعيل الوضع الفاتح" else "تفعيل الوضع الداكن",
+            "إعدادات التنبيهات",
+            "حول التطبيق"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("إعدادات التطبيق")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        darkMode = !darkMode
+                        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                            .putBoolean("dark_mode", darkMode).commit()
+                        recreate()
+                    }
+                    1 -> showNotificationSettings()
+                    2 -> showAbout()
+                }
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
     }
 
     private fun showStats() {
