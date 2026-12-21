@@ -10,6 +10,9 @@ import android.content.Intent
 import android.os.SystemClock
 import android.widget.RemoteViews
 import org.json.JSONArray
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class CountdownWidgetProvider : AppWidgetProvider() {
@@ -73,6 +76,8 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.countdown_title, openIntent)
         views.setOnClickPendingIntent(R.id.widget_root, openIntent)
         views.setTextViewText(R.id.widget_progress, "الإنجاز  $percent%")
+        val endFormat = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault())
+        views.setTextViewText(R.id.widget_end_date, "النهاية: " + endFormat.format(Date(end)))
         return views
     }
 
