@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">عداد تنازلي</string>
+    <string name="app_name">العدّ التنازلي | GoodTech</string>
     <string name="countdown_title">الوقت المتبقي</string>
     <string name="finished_title">انتهى التحدي</string>
     <string name="end_date">النهاية: —</string>
