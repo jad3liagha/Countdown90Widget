@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
@@ -185,7 +186,11 @@ class MainActivity : Activity() {
             setPadding(dp(6), dp(20), dp(6), 0)
         }
         root.addView(widgetHint, matchWrap())
-        return root
+        return ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root)
+        }
     }
 
     private fun addButton(parent: LinearLayout, label: String, color: Int, action: () -> Unit) {
