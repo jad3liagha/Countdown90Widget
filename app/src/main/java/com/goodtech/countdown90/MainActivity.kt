@@ -281,7 +281,7 @@ class MainActivity : Activity() {
             setTextColor(GREEN)
         }, matchWrap())
         signatureText.addView(TextView(this).apply {
-            text = "تطوير التطبيق • الإصدار \${BuildConfig.VERSION_NAME}"
+            text = "تطوير التطبيق • الإصدار ${BuildConfig.VERSION_NAME}"
             textSize = 11f
             setTextColor(0xFF69766D.toInt())
         }, matchWrap())
@@ -393,17 +393,17 @@ class MainActivity : Activity() {
         val seconds = TimeUnit.MILLISECONDS.toSeconds(remaining) % 60
 
         title.text = item.name
-        values.text = if (now >= item.end) "00\\n00 : 00 : 00"
-            else String.format(Locale.US, "%d\\n%02d : %02d : %02d", days, hours, minutes, seconds)
+        values.text = if (now >= item.end) "00\n00 : 00 : 00"
+            else String.format(Locale.US, "%d\n%02d : %02d : %02d", days, hours, minutes, seconds)
 
         val formatter = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).apply {
             timeZone = java.util.TimeZone.getDefault()
         }
-        dateLine.text = "البداية  \${formatter.format(Date(item.start))}\\nالنهاية  \${formatter.format(Date(item.end))}"
+        dateLine.text = "البداية  ${formatter.format(Date(item.start))}\nالنهاية  ${formatter.format(Date(item.end))}"
         progress.progress = (percent * 10.0).toInt()
-        progressText.text = "نسبة الإنجاز  \${String.format(Locale.US, "%.1f", percent)}%"
+        progressText.text = "نسبة الإنجاز  ${String.format(Locale.US, "%.1f", percent)}%"
         status.text = when {
-            now < item.start -> "يبدأ العد عند \${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.start))}"
+            now < item.start -> "يبدأ العد عند ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.start))}"
             now < item.end -> "العداد نشط • تتم المزامنة مع ساعة الهاتف"
             else -> "اكتمل العد التنازلي"
         }
@@ -469,15 +469,15 @@ class MainActivity : Activity() {
         val active = items.count { now >= it.start && now < it.end }
         val upcoming = items.count { now < it.start }
         val completed = items.count { now >= it.end }
-        val message = "ملخص العدادات\\n" +
-            "الإجمالي: \${items.size}\\nالنشطة: $active • القادمة: $upcoming • المكتملة: $completed\\n\\n" +
-            "العداد الحالي: \${item.name}\\n" +
-            "المدة الإجمالية: \${TimeUnit.MILLISECONDS.toDays(total)} يوم\\n" +
-            "المنقضي: \${TimeUnit.MILLISECONDS.toDays(elapsed)} يوم\\n" +
-            "المتبقي: \${TimeUnit.MILLISECONDS.toDays(remaining)} يوم\\n" +
-            "الإنجاز: \${String.format(Locale.US, "%.1f", percent)}%\\n\\n" +
-            "الساعات المنقضية: \${elapsed / 3_600_000L}\\n" +
-            "الساعات المتبقية: \${remaining / 3_600_000L}"
+        val message = "ملخص العدادات\n" +
+            "الإجمالي: ${items.size}\nالنشطة: $active • القادمة: $upcoming • المكتملة: $completed\n\n" +
+            "العداد الحالي: ${item.name}\n" +
+            "المدة الإجمالية: ${TimeUnit.MILLISECONDS.toDays(total)} يوم\n" +
+            "المنقضي: ${TimeUnit.MILLISECONDS.toDays(elapsed)} يوم\n" +
+            "المتبقي: ${TimeUnit.MILLISECONDS.toDays(remaining)} يوم\n" +
+            "الإنجاز: ${String.format(Locale.US, "%.1f", percent)}%\n\n" +
+            "الساعات المنقضية: ${elapsed / 3_600_000L}\n" +
+            "الساعات المتبقية: ${remaining / 3_600_000L}"
         AlertDialog.Builder(this)
             .setTitle("الإحصائيات")
             .setMessage(message)
@@ -569,8 +569,8 @@ class MainActivity : Activity() {
     }
 
     private fun showAbout() {
-        val message = "Countdown\\nالإصدار \${BuildConfig.VERSION_NAME}\\n\\n" +
-            "تطوير: GoodTech\\nهوية GoodTech المرئية مضافة داخل التطبيق.\\n\\n" +
+        val message = "Countdown\nالإصدار ${BuildConfig.VERSION_NAME}\n\n" +
+            "تطوير: GoodTech\nهوية GoodTech المرئية مضافة داخل التطبيق.\n\n" +
             "التوقيع المرئي هو اعتماد بصري للناشر، وليس شهادة تشفير لملف APK. التوقيع الرسمي باسم GoodTech يحتاج مفتاح توقيع خاصاً محفوظاً بأمان."
         AlertDialog.Builder(this)
             .setTitle("حول التطبيق")
