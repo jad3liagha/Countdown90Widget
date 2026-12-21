@@ -109,8 +109,8 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             timeZone = java.util.TimeZone.getDefault()
         }
         views.setTextViewText(R.id.widget_end_date,
-            if (beforeStart) "يبدأ: \${endFormat.format(Date(start))}"
-            else "النهاية: \${endFormat.format(Date(end))}")
+            if (beforeStart) "يبدأ: ${endFormat.format(Date(start))}"
+            else "النهاية: ${endFormat.format(Date(end))}")
         return views
     }
 
