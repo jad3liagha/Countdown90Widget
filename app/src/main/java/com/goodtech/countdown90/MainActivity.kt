@@ -308,11 +308,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("حذف العداد؟").setMessage(item.name)
             .setPositiveButton("حذف") { _, _ ->
                 items.removeAll { it.id == item.id }
-                if (items.isEmpty()) {
-                    val now = System.currentTimeMillis()
-                    items.add(CountdownItem(UUID.randomUUID().toString(), "عداد جديد", now, now + 90L * 86400000L))
-                }
-                selectedId = items.first().id
+                selectedId = items.firstOrNull()?.id ?: ""
                 save(); render()
             }.setNegativeButton("إلغاء", null).show()
     }
