@@ -66,13 +66,19 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = GREEN
-        window.navigationBarColor = GREEN
+        if (Build.VERSION.SDK_INT >= 35) {
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.TRANSPARENT
+            window.decorView.systemUiVisibility =
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else {
+            window.statusBarColor = GREEN
+            window.navigationBarColor = GREEN
+        }
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         load()
         setContentView(buildScreen())
         render()
-        CountdownNotificationReceiver.scheduleAll(this)
         if (items.isEmpty()) root.post { createCounter() }
     }
 
@@ -90,14 +96,23 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        handler.removeCallbacks(ticker)
+        super.onDestroy()
+    }
+
     private fun load() {
         val p = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         selectedId = p.getString(KEY_SELECTED, "") ?: ""
         val array = try { JSONArray(p.getString(KEY_ITEMS, "[]")) } catch (_: Exception) { JSONArray() }
         for (i in 0 until array.length()) {
             val o = array.optJSONObject(i) ?: continue
-            items.add(CountdownItem(o.optString("id"), o.optString("name", "عداد جديد"),
-                o.optLong("start"), o.optLong("end")))
+            val id = o.optString("id")
+            val start = o.optLong("start")
+            val end = o.optLong("end")
+            if (id.isNotBlank() && end > start) {
+                items.add(CountdownItem(id, o.optString("name", "عداد جديد"), start, end))
+            }
         }
         if (items.none { it.id == selectedId }) selectedId = items.firstOrNull()?.id ?: ""
     }
