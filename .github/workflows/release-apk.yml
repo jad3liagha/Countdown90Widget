@@ -12,10 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      GOODTECH_KEYSTORE_BASE64: ${{ secrets.GOODTECH_KEYSTORE_BASE64 }}
-      GOODTECH_STORE_PASSWORD: ${{ secrets.GOODTECH_STORE_PASSWORD }}
-      GOODTECH_KEY_ALIAS: ${{ secrets.GOODTECH_KEY_ALIAS }}
-      GOODTECH_KEY_PASSWORD: ${{ secrets.GOODTECH_KEY_PASSWORD }}
+      HAS_RELEASE_SIGNING: ${{ secrets.GOODTECH_KEYSTORE_BASE64 != '' && secrets.GOODTECH_STORE_PASSWORD != '' && secrets.GOODTECH_KEY_ALIAS != '' && secrets.GOODTECH_KEY_PASSWORD != '' }}
 
     steps:
       - name: Checkout source
@@ -54,7 +51,9 @@ jobs:
           retention-days: 30
 
       - name: Prepare private release signing key
-        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        env:
+          GOODTECH_KEYSTORE_BASE64: ${{ secrets.GOODTECH_KEYSTORE_BASE64 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -64,11 +63,15 @@ jobs:
           echo "GOODTECH_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
-        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        env:
+          GOODTECH_STORE_PASSWORD: ${{ secrets.GOODTECH_STORE_PASSWORD }}
+          GOODTECH_KEY_ALIAS: ${{ secrets.GOODTECH_KEY_ALIAS }}
+          GOODTECH_KEY_PASSWORD: ${{ secrets.GOODTECH_KEY_PASSWORD }}
         run: gradle assembleRelease
 
       - name: Verify release signature and generate checksum
-        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -80,7 +83,7 @@ jobs:
           sha256sum "$APK" | tee app-release.apk.sha256
 
       - name: Upload signed release APK
-        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: Countdown90Widget-run-${{ github.run_number }}-release-signed
@@ -91,7 +94,7 @@ jobs:
           retention-days: 90
 
       - name: Explain missing release signing configuration
-        if: ${{ env.GOODTECH_KEYSTORE_BASE64 == '' || env.GOODTECH_STORE_PASSWORD == '' || env.GOODTECH_KEY_ALIAS == '' || env.GOODTECH_KEY_PASSWORD == '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING != 'true' }}
         run: |
           echo "Release APK was not produced because the private signing secrets are not configured."
           echo "No debug key is used as a fallback for release signing."
