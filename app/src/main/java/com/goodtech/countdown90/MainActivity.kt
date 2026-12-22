@@ -543,6 +543,26 @@ class MainActivity : Activity() {
             }
             card.addView(detail, matchWrap())
 
+            val miniProgress = ProgressBar(
+                this, null, android.R.attr.progressBarStyleHorizontal
+            ).apply {
+                max = 1000
+                progress = (percent * 10.0).toInt()
+                progressTintList = android.content.res.ColorStateList.valueOf(EMERALD)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                    if (darkMode) 0xFF34463D.toInt() else 0xFFE5E9E1.toInt()
+                )
+                contentDescription = "نسبة إنجاز ${item.name}: ${String.format(Locale.US, "%.1f", percent)} بالمئة"
+            }
+            val miniProgressParams = LinearLayout.LayoutParams(-1, dp(5)).apply {
+                topMargin = dp(11)
+            }
+            card.addView(miniProgress, miniProgressParams)
+            card.contentDescription = "${item.name}. الحالة: $state. " +
+                "الإنجاز ${String.format(Locale.US, "%.1f", percent)} بالمئة. " +
+                "اضغط لاختيار العداد، أو اضغط مطولاً لعرض الإجراءات."
+            card.isSelected = item.id == selectedId
+
             val params = LinearLayout.LayoutParams(-1, -2)
             params.setMargins(0, 0, 0, dp(9))
             counterList.addView(card, params)
