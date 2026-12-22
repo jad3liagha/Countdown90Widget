@@ -1,4 +1,5 @@
 name: Countdown Android APK
+
 on:
   push:
     branches: [ main ]
@@ -10,6 +11,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GOODTECH_KEYSTORE_BASE64: ${{ secrets.GOODTECH_KEYSTORE_BASE64 }}
+      GOODTECH_STORE_PASSWORD: ${{ secrets.GOODTECH_STORE_PASSWORD }}
+      GOODTECH_KEY_ALIAS: ${{ secrets.GOODTECH_KEY_ALIAS }}
+      GOODTECH_KEY_PASSWORD: ${{ secrets.GOODTECH_KEY_PASSWORD }}
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -34,13 +41,57 @@ jobs:
       - name: Run unit tests
         run: gradle testDebugUnitTest
 
-      - name: Build APK
+      # This APK is retained for developer-side diagnostics only. It is not the release build.
+      - name: Build debug validation APK
         run: gradle assembleDebug
 
-      - name: Upload APK
+      - name: Upload debug validation artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Countdown90Widget-run-${{ github.run_number }}-debug
+          name: Countdown90Widget-run-${{ github.run_number }}-debug-validation-only
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare private release signing key
+        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/goodtech-countdown-release.jks"
+          printf '%s' "$GOODTECH_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "GOODTECH_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        run: gradle assembleRelease
+
+      - name: Verify release signature and generate checksum
+        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" | tee app-release.apk.sha256
+
+      - name: Upload signed release APK
+        if: ${{ env.GOODTECH_KEYSTORE_BASE64 != '' && env.GOODTECH_STORE_PASSWORD != '' && env.GOODTECH_KEY_ALIAS != '' && env.GOODTECH_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Countdown90Widget-run-${{ github.run_number }}-release-signed
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app-release.apk.sha256
+          if-no-files-found: error
           retention-days: 90
+
+      - name: Explain missing release signing configuration
+        if: ${{ env.GOODTECH_KEYSTORE_BASE64 == '' || env.GOODTECH_STORE_PASSWORD == '' || env.GOODTECH_KEY_ALIAS == '' || env.GOODTECH_KEY_PASSWORD == '' }}
+        run: |
+          echo "Release APK was not produced because the private signing secrets are not configured."
+          echo "No debug key is used as a fallback for release signing."
