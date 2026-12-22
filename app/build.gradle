@@ -5,6 +5,14 @@ plugins {
 def countdownBuildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
 def countdownPatchVersion = Math.max(0, countdownBuildNumber - 1)
 
+// Release signing is enabled only when all credentials are supplied by the CI secret store.
+def releaseStorePath = System.getenv("GOODTECH_KEYSTORE_PATH")
+def releaseStorePassword = System.getenv("GOODTECH_STORE_PASSWORD")
+def releaseKeyAlias = System.getenv("GOODTECH_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("GOODTECH_KEY_PASSWORD")
+def releaseSigningConfigured = [releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { value -> value != null && !value.trim().isEmpty() }
+
 android {
     namespace 'com.goodtech.countdown90'
     buildFeatures {
@@ -17,6 +25,25 @@ android {
         targetSdk 35
         versionCode 100000 + countdownBuildNumber
         versionName "1.0.${countdownPatchVersion}"
+    }
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseStorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Never fall back to the public debug certificate for a production build.
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
